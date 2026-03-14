@@ -11,6 +11,10 @@ node_modules
 dist
 dist-ssr
 *.local
+coverage
+.firebase
+firebase-debug.log
+*.tgz
 
 # Editor directories and files
 .vscode/*

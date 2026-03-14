@@ -1,43 +1,106 @@
-# Svelte + Vite
+# Coup Reformation
 
-This template should help get you started developing with Svelte in Vite.
+Realtime multiplayer Coup implementation built with Svelte + Vite + Firebase Realtime Database.
 
-## Recommended IDE Setup
+## Stack
 
-[VS Code](https://code.visualstudio.com/) + [Svelte](https://marketplace.visualstudio.com/items?itemName=svelte.svelte-vscode).
+- Svelte 5
+- Vite 7
+- Firebase Auth (anonymous), Realtime Database, Functions, App Check
+- `svelte-spa-router` (history mode)
 
-## Need an official Svelte framework?
+## Requirements
 
-Check out [SvelteKit](https://github.com/sveltejs/kit#readme), which is also powered by Vite. Deploy anywhere with its serverless-first approach and adapt to various platforms, with out of the box support for TypeScript, SCSS, and Less, and easily-added support for mdsvex, GraphQL, PostCSS, Tailwind CSS, and more.
+- Node.js `>=20.19.0 <23`
+- npm 10+
+- Firebase CLI (`npm i -g firebase-tools`) for deployment/emulator workflows
 
-## Technical considerations
+## Quick Start
 
-**Why use this over SvelteKit?**
+1. Install dependencies:
+   - `npm ci`
+2. Create env file:
+   - `cp .env.example .env`
+3. Fill Firebase values in `.env`.
+4. Start dev server:
+   - `npm run dev`
 
-- It brings its own routing solution which might not be preferable for some users.
-- It is first and foremost a framework that just happens to use Vite under the hood, not a Vite app.
+## Environment Variables
 
-This template contains as little as possible to get started with Vite + Svelte, while taking into account the developer experience with regards to HMR and intellisense. It demonstrates capabilities on par with the other `create-vite` templates and is a good starting point for beginners dipping their toes into a Vite + Svelte project.
+See [.env.example](./.env.example) for the full schema.
 
-Should you later need the extended capabilities and extensibility provided by SvelteKit, the template has been structured similarly to SvelteKit so that it is easy to migrate.
+- `VITE_FIREBASE_API_KEY`
+- `VITE_FIREBASE_AUTH_DOMAIN`
+- `VITE_FIREBASE_DB_URL`
+- `VITE_FIREBASE_PROJECT_ID`
+- `VITE_FIREBASE_STORAGE_BUCKET`
+- `VITE_FIREBASE_MESSAGING_SENDER_ID`
+- `VITE_FIREBASE_APP_ID`
+- `VITE_FIREBASE_APPCHECK_SITE_KEY` (recommended in prod)
+- `VITE_FIREBASE_APPCHECK_DEBUG_TOKEN` (optional local debug token)
 
-**Why include `.vscode/extensions.json`?**
+## Scripts
 
-Other templates indirectly recommend extensions via the README, but this file allows VS Code to prompt the user to install the recommended extension upon opening the project.
+- `npm run dev` local development
+- `npm run build` production build
+- `npm run preview` preview build locally
+- `npm run check` svelte-check
+- `npm run lint` eslint
+- `npm run validate:assets` verify sound asset integrity/size thresholds
+- `npm run check:bundle` enforce bundle size budget
+- `npm run analyze` produce Rollup visualization report
+- `npm run ci` full local quality gate (lint/check/assets/build/bundle/audit)
 
-**Why enable `checkJs` in the JS template?**
+## Project Structure
 
-It is likely that most cases of changing variable types in runtime are likely to be accidental, rather than deliberate. This provides advanced typechecking out of the box. Should you like to take advantage of the dynamically-typed nature of JavaScript, it is trivial to change the configuration.
+- `src/pages/GameShell.svelte`: primary game scene
+- `src/core/firebase.js`: Firebase bootstrap + App Check initialization
+- `src/core/validation.js`: input and room/chat sanitization
+- `src/game-engine/action-rules.js`: action identity + block claim rules
+- `database.rules.json`: RTDB security rules
+- `functions/`: backend handlers (intent processor + timeout enforcement)
 
-**Why is HMR not preserving my local component state?**
+## Firebase Security and Authority Model
 
-HMR state preservation comes with a number of gotchas! It has been disabled by default in both `svelte-hmr` and `@sveltejs/vite-plugin-svelte` due to its often surprising behavior. You can read the details [here](https://github.com/sveltejs/svelte-hmr/tree/master/packages/svelte-hmr#preservation-of-local-state).
+The repo now versions both:
 
-If you have state that's important to retain within a component, consider creating an external store which would not be replaced by HMR.
+- Realtime Database rules (`database.rules.json`)
+- Functions runtime (`functions/index.js`)
 
-```js
-// store.js
-// An extremely simple external store
-import { writable } from 'svelte/store'
-export default writable(0)
-```
+Key protections:
+
+- membership-gated room reads/writes
+- path-level validation for chat/log payloads
+- action timeouts resolved server-side (`resolveExpiredActions`)
+- App Check bootstrap support in client
+
+## Local Firebase Emulator
+
+1. Install Functions dependencies:
+   - `cd functions && npm ci && cd ..`
+2. Start emulators:
+   - `firebase emulators:start`
+3. Run app:
+   - `npm run dev`
+
+## Deploy
+
+1. Validate locally:
+   - `npm run ci`
+2. Deploy rules and functions:
+   - `firebase deploy --only database,functions`
+3. Build and deploy static app via your host/CDN:
+   - `npm run build`
+
+For history-routing support (`useHash={false}`), configure your host to rewrite all non-file routes to `index.html`.
+
+## CI
+
+GitHub Actions workflow: [.github/workflows/ci.yml](./.github/workflows/ci.yml)
+
+Checks on push/PR:
+
+- install with pinned Node 20.19
+- lint + check + build
+- asset existence and bundle budget
+- dependency audit
