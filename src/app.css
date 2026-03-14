@@ -1,6 +1,5 @@
 /* Base/reset */
-button:disabled,
-img {
+button:disabled {
   pointer-events: none;
 }
 
@@ -64,40 +63,8 @@ img {
 }
 
 @font-face {
-  font-family: AGaramondPro-Bold;
-  src: url('/fonts/AGaramondPro-Bold.otf') format('opentype');
-  font-weight: 400;
-  font-style: normal;
-  font-display: swap;
-}
-
-@font-face {
-  font-family: AGaramondPro-BoldItalic;
-  src: url('/fonts/AGaramondPro-BoldItalic.otf') format('opentype');
-  font-weight: 400;
-  font-style: normal;
-  font-display: swap;
-}
-
-@font-face {
-  font-family: AGaramondPro-Italic;
-  src: url('/fonts/AGaramondPro-Italic.otf') format('opentype');
-  font-weight: 400;
-  font-style: normal;
-  font-display: swap;
-}
-
-@font-face {
   font-family: AGaramondPro-Regular;
   src: url('/fonts/AGaramondPro-Regular.otf') format('opentype');
-  font-weight: 400;
-  font-style: normal;
-  font-display: swap;
-}
-
-@font-face {
-  font-family: TrajanPro-Bold;
-  src: url('/fonts/TrajanPro-Bold.otf') format('opentype');
   font-weight: 400;
   font-style: normal;
   font-display: swap;
