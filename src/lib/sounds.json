@@ -1,7 +1,7 @@
 {
   "click": "/audio/mouse_click_sound.mp3",
   "deny": "/audio/error_sound.mp3",
-  "toast": "/audio/toast_sound.aif",
+  "toast": "/audio/toast_sound.mp3",
   "turn": "/audio/turn_sound.mp3",
   "coin_gain": "/audio/coin_gain_sound.mp3",
   "coin_spend": "/audio/coin_spend_sound.mp3",

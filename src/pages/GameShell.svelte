@@ -1,14 +1,8 @@
 <script>
-  import { onMount, onDestroy } from "svelte";
-  import { initializeApp } from "firebase/app";
+  import { onMount } from "svelte";
   import { location, push as routerPush } from "svelte-spa-router";
+  import { signInAnonymously, onAuthStateChanged } from "firebase/auth";
   import {
-    getAuth,
-    signInAnonymously,
-    onAuthStateChanged,
-  } from "firebase/auth";
-  import {
-    getDatabase,
     ref,
     set,
     get,
@@ -16,14 +10,24 @@
     update,
     runTransaction,
     onDisconnect,
-    push,
-    serverTimestamp,
     remove,
   } from "firebase/database";
   import Icon from "@iconify/svelte";
+  import { auth, db } from "../core/firebase.js";
+  import {
+    sanitizePlayerName,
+    sanitizeRoomCode,
+    sanitizeChatMessage,
+  } from "../core/validation.js";
+  import {
+    createActionId,
+    getLegalBlockClaims,
+    pickBlockClaim,
+  } from "../game-engine/action-rules.js";
 
   let RulesComp = null;
   let AboutComp = null;
+  let ChangelogComp = null;
 
   async function openLazyPage(which) {
     // load only when needed
@@ -32,6 +36,9 @@
     }
     if (which === "about" && !AboutComp) {
       AboutComp = (await import("../About.svelte")).default;
+    }
+    if (which === "changelog" && !ChangelogComp) {
+      ChangelogComp = (await import("../Changelog.svelte")).default;
     }
   }
 
@@ -97,7 +104,7 @@
         this.started = true;
         this.fadeTo(this.enabled ? this.volume : 0, 650);
         return true;
-      } catch (e) {
+      } catch {
         this.started = false;
         return false;
       }
@@ -671,21 +678,6 @@
     }
   }
 
-  // Firebase
-  const ENV_CONFIG = {
-    apiKey: import.meta.env.VITE_FIREBASE_API_KEY,
-    authDomain: import.meta.env.VITE_FIREBASE_AUTH_DOMAIN,
-    databaseURL: import.meta.env.VITE_FIREBASE_DB_URL,
-    projectId: import.meta.env.VITE_FIREBASE_PROJECT_ID,
-    storageBucket: import.meta.env.VITE_FIREBASE_STORAGE_BUCKET,
-    messagingSenderId: import.meta.env.VITE_FIREBASE_MESSAGING_SENDER_ID,
-    appId: import.meta.env.VITE_FIREBASE_APP_ID,
-  };
-
-  const app = initializeApp(ENV_CONFIG);
-  const auth = getAuth(app);
-  const db = getDatabase(app);
-
   // Game constants
   const CONF = {
     TIMINGS: {
@@ -698,12 +690,12 @@
     },
     ASSETS: {
       CARDS: {
-        Duke: "/duke.png",
-        Assassin: "/assassin.png",
-        Captain: "/captain.png",
-        Inquisitor: "/inquisitor.png",
-        Contessa: "/contessa.png",
-        Ambassador: "/ambassador.png",
+        Duke: "/duke.webp",
+        Assassin: "/assassin.webp",
+        Captain: "/captain.webp",
+        Inquisitor: "/inquisitor.webp",
+        Contessa: "/contessa.webp",
+        Ambassador: "/ambassador.webp",
       },
       ICONS,
     },
@@ -941,12 +933,6 @@
   let isLoading = true;
   let loadingText = "INITIALIZING SECURE CONNECTION...";
   let playerCoinRef;
-  let treasuryVisual = null;
-  let showTutorial = false;
-  let showSettings = false;
-  let currentSkin = localStorage.getItem("coup_skin") || "CLASSIC";
-  let winCount = parseInt(localStorage.getItem("coup_wins") || "0", 10);
-  let heartbeatInterval;
   let inputName = "";
   let inputCode = "";
   let inputChat = "";
@@ -971,18 +957,16 @@
   let lastActionText = "AWAITING ORDERS...";
   let exchangeSelection = [];
   let inquisitorAction = null;
-  let audioCtx;
   let coinSys, animFrame;
-  let particles = [],
-    particleFrame;
+  let particles = [];
   let canvasRef;
-  let coinLayerEl;
   let roomListenerOff = null;
+  let chatListenerOff = null;
+  let logListenerOff = null;
   let rainAudio;
   let fireAudio;
   let ambienceEnabled = true;
   let ambienceVolume = 0.35;
-  let ambienceStarted = false;
   let treasuryBoxRef;
   let resizeHandler = null;
   let mouseDownHandler = null;
@@ -1003,6 +987,9 @@
   let allReady = false;
   let lastActivityAt = Date.now();
   let afkTimer = null;
+  let authUnsubscribe = null;
+  let notesPersistTimer = 0;
+  let deadlineGuardAt = 0;
   let vaultCoins = [];
   let realTreasury = 0;
   let visualTreasury = 0;
@@ -1040,33 +1027,88 @@
     }
   }
 
-  let _lastChatObj = null;
-  let _lastLogObj = null;
-
-  function rebuildChatAndLog(data) {
-    const chatObj = data?.chat || null;
-    const logObj = data?.log || null;
-
-    if (chatObj !== _lastChatObj) {
-      _lastChatObj = chatObj;
-      chatMessages = chatObj
-        ? Object.values(chatObj)
-            .sort((a, b) => (a.timestamp || 0) - (b.timestamp || 0))
-            .slice(-80)
-        : [];
-    }
-
-    if (logObj !== _lastLogObj) {
-      _lastLogObj = logObj;
-      logEntries = logObj
-        ? Object.values(logObj)
-            .sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0))
-            .slice(0, 80)
-        : [];
-    }
+  function hydrateFeed(obj, sortDir = "asc", max = 80) {
+    if (!obj || typeof obj !== "object") return [];
+    const list = Object.values(obj);
+    list.sort((a, b) => {
+      const aTs = Number(a?.timestamp ?? 0);
+      const bTs = Number(b?.timestamp ?? 0);
+      return sortDir === "asc" ? aTs - bTs : bTs - aTs;
+    });
+    return sortDir === "asc" ? list.slice(-max) : list.slice(0, max);
   }
 
-  $: if (notes !== null) localStorage.setItem("coup_notes", notes);
+  function stopFeedListeners() {
+    if (chatListenerOff) chatListenerOff();
+    if (logListenerOff) logListenerOff();
+    chatListenerOff = null;
+    logListenerOff = null;
+  }
+
+  function startFeedListeners(code) {
+    stopFeedListeners();
+
+    chatListenerOff = onValue(ref(db, `room_chats/${code}`), (snap) => {
+      chatMessages = hydrateFeed(snap.val(), "asc", 80);
+    });
+
+    logListenerOff = onValue(ref(db, `room_logs/${code}`), (snap) => {
+      logEntries = hydrateFeed(snap.val(), "desc", 80);
+    });
+  }
+
+  async function appendCappedEntry(path, entry, max = 80) {
+    const colRef = ref(db, path);
+    await runTransaction(colRef, (prev) => {
+      const base = prev && typeof prev === "object" ? { ...prev } : {};
+      const key = `${Date.now()}_${Math.random().toString(36).slice(2, 10)}`;
+      base[key] = entry;
+
+      const sortedKeys = Object.keys(base).sort((a, b) => {
+        const aTs = Number(base[a]?.timestamp ?? 0);
+        const bTs = Number(base[b]?.timestamp ?? 0);
+        return aTs - bTs;
+      });
+
+      while (sortedKeys.length > max) {
+        const stale = sortedKeys.shift();
+        if (stale) delete base[stale];
+      }
+
+      return base;
+    });
+  }
+
+  async function appendRoomLog(text, type = "sys") {
+    if (!roomId || !text) return;
+    await appendCappedEntry(
+      `room_logs/${roomId}`,
+      {
+        text,
+        type,
+        timestamp: Date.now(),
+      },
+      80,
+    );
+  }
+
+  async function submitRoomIntent(type, payload = {}) {
+    if (!roomId || !user?.uid) return;
+    const intentId = createActionId();
+    await set(ref(db, `room_intents/${roomId}/${intentId}`), {
+      actorId: user.uid,
+      type,
+      payload,
+      createdAt: Date.now(),
+    });
+  }
+
+  $: if (typeof window !== "undefined" && notes !== null) {
+    clearTimeout(notesPersistTimer);
+    notesPersistTimer = setTimeout(() => {
+      localStorage.setItem("coup_notes", notes);
+    }, 350);
+  }
 
   $: if (coinSys && playerCoinRef) {
     coinSys.setDomRefs({ canvasEl: null, playerEl: playerCoinRef });
@@ -1136,7 +1178,6 @@
   }
 
   const showWarning = (t) => showToast(t);
-  const showError = (t) => showToast(t);
 
   function scheduleTreasuryRectUpdate() {
     if (!treasuryBoxRef || !coinSys) return;
@@ -1154,13 +1195,6 @@
   }
 
   //Audio
-  function setAmbienceVolume(v) {
-    ambienceVolume = clamp01(v);
-    localStorage.setItem("coup_amb_vol", String(ambienceVolume));
-    ambienceEngine.setVolume(ambienceVolume);
-    ambienceEngine.fadeTo(ambienceVolume, 220);
-  }
-
   function toggleSfx() {
     sfxEnabled = !sfxEnabled;
     localStorage.setItem("coup_sfx_enabled", sfxEnabled ? "1" : "0");
@@ -1170,50 +1204,6 @@
   function setSfxVolume(v) {
     sfxVolume = clamp01(v);
     localStorage.setItem("coup_sfx_vol", String(sfxVolume));
-  }
-
-  async function startAmbience() {
-    if (ambienceStarted) return;
-    ambienceStarted = true;
-
-    if (!rainAudio || !fireAudio) return;
-
-    rainAudio.loop = true;
-    fireAudio.loop = true;
-
-    rainAudio.volume = 0;
-    fireAudio.volume = 0;
-
-    setAmbienceVolume(ambienceVolume);
-
-    try {
-      await rainAudio.play();
-      await fireAudio.play();
-
-      const targetRain = ambienceEnabled ? ambienceVolume : 0;
-      const targetFire = ambienceEnabled ? ambienceVolume * 0.85 : 0;
-
-      const fadeMs = 700;
-      const start = performance.now();
-
-      const tick = () => {
-        const t = clamp01((performance.now() - start) / fadeMs);
-        rainAudio.volume = targetRain * t;
-        fireAudio.volume = targetFire * t;
-        if (t < 1) requestAnimationFrame(tick);
-      };
-
-      requestAnimationFrame(tick);
-    } catch {
-      ambienceStarted = false;
-    }
-  }
-
-  function toggleAmbience() {
-    ambienceEnabled = !ambienceEnabled;
-    localStorage.setItem("coup_amb_enabled", ambienceEnabled ? "1" : "0");
-    ambienceEngine.setEnabled(ambienceEnabled);
-    ambienceEngine.fadeTo(ambienceEngine.volume, 420);
   }
 
   const _sfxPool = new Map();
@@ -1246,7 +1236,9 @@
       a.currentTime = 0;
 
       a.play().catch(() => {});
-    } catch {}
+    } catch {
+      return;
+    }
   }
 
   // Routing
@@ -1269,7 +1261,11 @@
       openLazyPage("about");
       return;
     }
-    if (path === "/changelog") return (view = "changelog");
+    if (path === "/changelog") {
+      view = "changelog";
+      openLazyPage("changelog");
+      return;
+    }
 
     if (path === "/join") return (view = "menu");
     if (path === "/create") return (view = "menu");
@@ -1285,20 +1281,16 @@
 
     playSound?.("click");
 
+    if (!navigator?.clipboard?.writeText) {
+      showWarning?.("Clipboard API unavailable. Copy manually.");
+      return;
+    }
+
     try {
       await navigator.clipboard.writeText(roomId);
       showWarning?.(`COPIED: ${roomId}`);
     } catch {
-      const ta = document.createElement("textarea");
-      ta.value = roomId;
-      ta.style.position = "fixed";
-      ta.style.left = "-9999px";
-      document.body.appendChild(ta);
-      ta.select();
-      document.execCommand("copy");
-      document.body.removeChild(ta);
-
-      showWarning?.(`COPIED: ${roomId}`);
+      showWarning?.("Copy failed. Please copy the room code manually.");
     }
   }
 
@@ -1339,6 +1331,93 @@
             .filter((x) => x.status === "LOBBY")
         : [];
     });
+
+    if (chatListenerOff) chatListenerOff();
+    chatListenerOff = onValue(ref(db, "lobby_chat"), (snap) => {
+      chatMessages = hydrateFeed(snap.val(), "asc", 80);
+    });
+  }
+
+  function generateRoomCode() {
+    const alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+    const bytes = new Uint8Array(6);
+    crypto.getRandomValues(bytes);
+    return Array.from(bytes, (b) => alphabet[b % alphabet.length]).join("");
+  }
+
+  async function reserveRoomCode(roomDataSeed, lobbySeed) {
+    const maxAttempts = 12;
+
+    for (let i = 0; i < maxAttempts; i++) {
+      const code = generateRoomCode();
+      const roomRef = ref(db, `rooms/${code}`);
+
+      const tx = await runTransaction(
+        roomRef,
+        (existing) => {
+          if (existing) return;
+          return roomDataSeed;
+        },
+        { applyLocally: false },
+      );
+
+      if (!tx.committed) continue;
+
+      try {
+        await set(ref(db, `public_lobbies/${code}`), lobbySeed);
+        await appendCappedEntry(
+          `room_logs/${code}`,
+          {
+            text: "Protocol Initiated.",
+            type: "sys",
+            timestamp: Date.now(),
+          },
+          80,
+        );
+        return code;
+      } catch (e) {
+        await remove(roomRef);
+        throw e;
+      }
+    }
+
+    throw new Error("Unable to reserve a unique room code");
+  }
+
+  async function enforcePendingDeadline(snapshotRoom) {
+    const pending = snapshotRoom?.pendingAction;
+    if (!pending?.id || !pending?.deadline || !roomId || !isHost) return;
+
+    const now = Date.now();
+    if (pending.deadline > now) return;
+    if (now - deadlineGuardAt < 1500) return;
+    deadlineGuardAt = now;
+
+    await runTransaction(
+      ref(db, `rooms/${roomId}`),
+      (room) => {
+        if (!room?.pendingAction) return room;
+        const act = room.pendingAction;
+
+        if (act.id !== pending.id) return room;
+        if (!act.deadline || act.deadline > Date.now()) return room;
+
+        if (act.status === "PENDING") {
+          applyEffect(room, act);
+          return room;
+        }
+
+        if (act.type === "Assassinate") {
+          const source = room.players?.[act.source];
+          if (source) source.coins += 3;
+        }
+
+        room.pendingAction = null;
+        advanceTurn(room);
+        return room;
+      },
+      { applyLocally: false },
+    );
   }
 
   function toggleReady() {
@@ -1346,54 +1425,51 @@
     playSound("ready");
 
     const current = !!roomData?.ready?.[user.uid];
-    set(ref(db, `rooms/${roomId}/ready/${user.uid}`), !current);
+    submitRoomIntent("SET_READY", { ready: !current });
   }
 
   async function createGame() {
-    if (!inputName) return showWarning(WARN.NEED_NAME);
+    const name = sanitizePlayerName(inputName);
+    if (!name) return showWarning(WARN.NEED_NAME);
+    if (!user?.uid) return;
 
     playSound("click");
-
-    const code = Math.random().toString(36).slice(2, 8).toUpperCase();
 
     const initData = {
       status: "LOBBY",
       host: user.uid,
       mode: selectedMode,
       players: {
-        [user.uid]: { name: inputName, ready: true, presence: true, coins: 0 },
+        [user.uid]: { name, presence: true, coins: 0, alive: true },
       },
       playerOrder: [user.uid],
-      log: {
-        [Date.now()]: {
-          text: "Protocol Initiated.",
-          type: "sys",
-          timestamp: serverTimestamp(),
-        },
-      },
       treasury: 0,
       ready: {
         [user.uid]: true,
       },
+      createdAt: Date.now(),
     };
 
-    await update(ref(db), {
-      [`rooms/${code}`]: initData,
-      [`public_lobbies/${code}`]: {
-        hostName: inputName,
-        playerCount: 1,
-        mode: selectedMode,
-        status: "LOBBY",
-      },
+    const code = await reserveRoomCode(initData, {
+      hostName: name,
+      playerCount: 1,
+      mode: selectedMode,
+      status: "LOBBY",
+      updatedAt: Date.now(),
     });
+
+    inputName = name;
 
     connectToRoom(code);
   }
 
   async function joinGame(codeOverride) {
-    if (!inputName) return showWarning(WARN.NEED_NAME);
+    const name = sanitizePlayerName(inputName);
+    if (!name) return showWarning(WARN.NEED_NAME);
+    if (!user?.uid) return;
 
-    const code = (codeOverride || inputCode).toUpperCase();
+    const code = sanitizeRoomCode(codeOverride || inputCode);
+    if (!code) return showWarning(WARN.INVALID_COORDINATES);
     const rRef = ref(db, `rooms/${code}`);
     const snap = await get(rRef);
 
@@ -1401,13 +1477,13 @@
 
     const d = snap.val();
     if (d.status !== "LOBBY") return showWarning(WARN.OPERATION_ACTIVE);
-    if (d.playerOrder.length >= MODES[d.mode].maxPlayers)
+    if ((d.playerOrder?.length || 0) >= MODES[d.mode].maxPlayers)
       return showWarning(WARN.SQUAD_FULL);
 
     await update(ref(db, `rooms/${code}/players/${user.uid}`), {
-      name: inputName,
-      ready: true,
+      name,
       presence: true,
+      alive: true,
     });
 
     await set(ref(db, `rooms/${code}/ready/${user.uid}`), false);
@@ -1417,15 +1493,17 @@
     );
 
     await update(ref(db, `public_lobbies/${code}`), {
-      playerCount: d.playerOrder.length + 1,
+      playerCount: (d.playerOrder?.length || 0) + 1,
+      updatedAt: Date.now(),
     });
 
+    inputName = name;
     connectToRoom(code);
   }
 
-  function connectToRoom(code) {
-    if (!code) return;
-    code = code.toUpperCase();
+  async function connectToRoom(code) {
+    code = sanitizeRoomCode(code);
+    if (!code || !user?.uid) return;
 
     if (roomId === code && roomData) return;
 
@@ -1433,17 +1511,36 @@
     loadingText = "LINKING TO ROOM...";
 
     if (roomListenerOff) roomListenerOff();
+    stopFeedListeners();
 
     roomId = code;
 
     const target = `/room/${code}`;
     if (currentPath !== target) routerPush(target);
 
+    const precheck = await get(ref(db, `rooms/${code}`));
+    if (!precheck.exists()) {
+      isLoading = false;
+      leaveRoomLocalState();
+      showWarning(WARN.INVALID_COORDINATES);
+      return;
+    }
+
+    const snapshotRoom = precheck.val();
+    const member = snapshotRoom?.players?.[user.uid];
+    if (!member) {
+      isLoading = false;
+      leaveRoomLocalState();
+      showWarning("ACCESS DENIED FOR THIS ROOM.");
+      return;
+    }
+
     localStorage.setItem("coup_session", code);
+    startFeedListeners(code);
 
     const pRef = ref(db, `rooms/${code}/players/${user.uid}/presence`);
     onDisconnect(pRef).set(false);
-    set(pRef, true);
+    await set(pRef, true);
 
     let didFirstSnapshot = false;
 
@@ -1462,9 +1559,9 @@
       }
 
       roomData = d;
-      rebuildChatAndLog(d);
       isHost = d.host === user.uid;
       me = d.players?.[user.uid] || null;
+      enforcePendingDeadline(d);
 
       realTreasury = d.treasury ?? 0;
       if (visualTreasury === null || visualTreasury === undefined)
@@ -1498,7 +1595,9 @@
       if (view === "game" && me) {
         scheduleTreasuryRectUpdate();
 
-        const tId = d.playerOrder[d.turnIndex % d.playerOrder.length];
+        const tId = d.playerOrder?.length
+          ? d.playerOrder[d.turnIndex % d.playerOrder.length]
+          : null;
 
         if (tId !== turnPlayerId && tId === user.uid) playSound("turn");
 
@@ -1506,7 +1605,8 @@
         isMyTurn = turnPlayerId === user.uid && !d.pendingAction && me.alive;
 
         if (d.pendingAction) {
-          lastActionText = `${d.players[d.pendingAction.source].name}: ${d.pendingAction.name}`;
+          const actorName = d.players?.[d.pendingAction.source]?.name || "Player";
+          lastActionText = `${actorName}: ${d.pendingAction.name}`;
 
           if (
             d.pendingAction.status === "EXCHANGING" &&
@@ -1523,12 +1623,17 @@
   }
 
   function leaveRoomLocalState() {
-    treasuryVisual = null;
+    visualTreasury = null;
+    realTreasury = 0;
+    vaultCoins = [];
     if (roomListenerOff) roomListenerOff();
+    stopFeedListeners();
 
     roomId = "";
     roomData = null;
     me = null;
+    chatMessages = [];
+    logEntries = [];
     view = "menu";
 
     localStorage.removeItem("coup_session");
@@ -1582,6 +1687,7 @@
 
     await update(ref(db, `rooms/${roomId}`), updates);
     remove(ref(db, `public_lobbies/${roomId}`));
+    appendRoomLog("Operation started.", "sys");
   }
 
   function requestKick(uid, name) {
@@ -1605,7 +1711,7 @@
     showKickConfirm = false;
     kickTargetId = null;
 
-    await runTransaction(ref(db, `rooms/${roomId}`), (room) => {
+    const tx = await runTransaction(ref(db, `rooms/${roomId}`), (room) => {
       if (!room || !room.players) return room;
       if (room.status !== "LOBBY") return room;
 
@@ -1620,6 +1726,23 @@
 
       return room;
     });
+
+    if (tx.committed) {
+      const next = tx.snapshot.val();
+      const remaining = next?.playerOrder?.length ?? 0;
+      if (!next || remaining === 0) {
+        await remove(ref(db, `public_lobbies/${roomId}`));
+      } else {
+        await update(ref(db, `public_lobbies/${roomId}`), {
+          playerCount: remaining,
+          hostName: next.players?.[next.host]?.name || "HOST",
+          mode: next.mode,
+          status: next.status,
+          updatedAt: Date.now(),
+        });
+      }
+      await appendRoomLog(`Host removed ${kickTargetName}.`, "warn");
+    }
 
     showWarning?.(`REMOVED: ${kickTargetName}`);
   }
@@ -1639,7 +1762,11 @@
     const roomRef = ref(db, `rooms/${roomId}`);
 
     try {
-      await runTransaction(roomRef, (room) => {
+      let shouldRemoveLobby = false;
+      let lobbyCount = 0;
+      let lobbyPayload = null;
+
+      const tx = await runTransaction(roomRef, (room) => {
         if (!room || !room.players) return null;
 
         delete room.players[user.uid];
@@ -1649,7 +1776,7 @@
         const remainingCount = room.playerOrder ? room.playerOrder.length : 0;
 
         if (remainingCount === 0) {
-          remove(ref(db, `public_lobbies/${roomId}`));
+          shouldRemoveLobby = true;
           return null;
         }
 
@@ -1657,19 +1784,32 @@
           const winnerId = room.playerOrder[0];
           room.status = "GAME_OVER";
           room.winner = room.players[winnerId].name;
-          remove(ref(db, `public_lobbies/${roomId}`));
+          shouldRemoveLobby = true;
           return room;
         }
 
         if (room.status === "LOBBY") {
           if (room.host === user.uid) room.host = room.playerOrder[0];
-          update(ref(db, `public_lobbies/${roomId}`), {
+          lobbyCount = remainingCount;
+          lobbyPayload = {
             playerCount: remainingCount,
-          });
+            hostName: room.players?.[room.host]?.name || "HOST",
+            mode: room.mode,
+            status: room.status,
+            updatedAt: Date.now(),
+          };
         }
 
         return room;
       });
+
+      if (tx.committed) {
+        if (shouldRemoveLobby) {
+          await remove(ref(db, `public_lobbies/${roomId}`));
+        } else if (lobbyPayload && lobbyCount > 0) {
+          await update(ref(db, `public_lobbies/${roomId}`), lobbyPayload);
+        }
+      }
     } catch (e) {
       console.error(e);
     } finally {
@@ -1736,37 +1876,44 @@
     isTargeting = false;
   }
 
-  function commitInquisitor(type) {
+  async function commitInquisitor(type) {
+    if (!inquisitorAction?.target || !user?.uid || !roomId) return;
     const t = inquisitorAction.target;
     inquisitorAction = null;
 
     const act = {
+      id: createActionId(),
       type: "Inquisitor",
       subType: type,
       name: "Inquisitor",
       source: user.uid,
       target: t,
       status: "PENDING",
+      createdAt: Date.now(),
       deadline: Date.now() + CONF.TIMINGS.ACTION_TIMEOUT,
       claim: "Inquisitor",
       votes: {},
     };
 
-    update(ref(db, `rooms/${roomId}`), { pendingAction: act });
+    await update(ref(db, `rooms/${roomId}`), { pendingAction: act });
+    appendRoomLog(`${me?.name || "Player"} used Inquisitor.`, "action");
   }
 
   async function commitAction(m, tId) {
+    if (!roomId || !roomData || !me || !user?.uid) return;
     const updates = {};
 
     if (m.c > 0) updates[`players/${user.uid}/coins`] = me.coins - m.c;
     if (m.id === "Income") updates["treasury"] = roomData.treasury - 1;
 
     const act = {
+      id: createActionId(),
       type: m.id,
       name: m.n,
       source: user.uid,
       target: tId,
       status: "PENDING",
+      createdAt: Date.now(),
       deadline: Date.now() + CONF.TIMINGS.ACTION_TIMEOUT,
       claim: m.claim || null,
       votes: {},
@@ -1775,52 +1922,79 @@
     updates.pendingAction = act;
 
     await update(ref(db, `rooms/${roomId}`), updates);
+    appendRoomLog(`${me?.name || "Player"} declared ${m.n}.`, "action");
 
     if (m.id === "Income" || m.id === "Convert") resolveAction(act, false);
   }
 
   //Voting / counteractions
-  function vote(type) {
-    if (!roomData.pendingAction) return;
+  async function vote(type) {
+    const pending = roomData?.pendingAction;
+    if (!pending?.id || !roomId || !user?.uid || !me?.alive) return;
 
     if (type === "ALLOW") {
+      if (pending.source === user.uid) return;
       set(ref(db, `rooms/${roomId}/pendingAction/votes/${user.uid}`), "ALLOW");
       return;
     }
 
     if (type === "BLOCK") {
-      let claim = "";
-      const at = roomData.pendingAction.type;
+      const legalClaims = getLegalBlockClaims(pending.type, roomData?.mode);
+      const claim = pickBlockClaim(me, legalClaims);
+      if (!claim) return;
 
-      if (at === "Foreign Aid") claim = "Duke";
-      if (at === "Steal") claim = "Captain";
-      if (at === "Assassinate") claim = "Contessa";
-
-      update(ref(db, `rooms/${roomId}/pendingAction`), {
-        status: "BLOCKED",
-        blocker: user.uid,
-        blockerClaim: claim,
-      });
+      await runTransaction(
+        ref(db, `rooms/${roomId}/pendingAction`),
+        (act) => {
+          if (!act || act.id !== pending.id || act.status !== "PENDING") return act;
+          act.status = "BLOCKED";
+          act.blocker = user.uid;
+          act.blockerClaim = claim;
+          act.deadline = Date.now() + CONF.TIMINGS.ACTION_TIMEOUT;
+          return act;
+        },
+        { applyLocally: false },
+      );
+      appendRoomLog(`${me?.name || "Player"} blocks with ${claim}.`, "warn");
       return;
     }
 
     if (type === "CHALLENGE_MOVE") {
-      update(ref(db, `rooms/${roomId}/pendingAction`), {
-        status: "CHALLENGED",
-        challenger: user.uid,
-        challengeTarget: roomData.pendingAction.source,
-        claimToProve: roomData.pendingAction.claim,
-      });
+      if (!pending.claim) return;
+      await runTransaction(
+        ref(db, `rooms/${roomId}/pendingAction`),
+        (act) => {
+          if (!act || act.id !== pending.id) return act;
+          if (act.status !== "PENDING" && act.status !== "BLOCKED") return act;
+          act.status = "CHALLENGED";
+          act.challenger = user.uid;
+          act.challengeTarget = act.source;
+          act.claimToProve = act.claim;
+          act.deadline = Date.now() + CONF.TIMINGS.ACTION_TIMEOUT;
+          return act;
+        },
+        { applyLocally: false },
+      );
+      appendRoomLog(`${me?.name || "Player"} challenges the move.`, "warn");
       return;
     }
 
     if (type === "CHALLENGE_BLOCK") {
-      update(ref(db, `rooms/${roomId}/pendingAction`), {
-        status: "CHALLENGED",
-        challenger: user.uid,
-        challengeTarget: roomData.pendingAction.blocker,
-        claimToProve: roomData.pendingAction.blockerClaim,
-      });
+      if (!pending.blocker || !pending.blockerClaim) return;
+      await runTransaction(
+        ref(db, `rooms/${roomId}/pendingAction`),
+        (act) => {
+          if (!act || act.id !== pending.id || act.status !== "BLOCKED") return act;
+          act.status = "CHALLENGED";
+          act.challenger = user.uid;
+          act.challengeTarget = act.blocker;
+          act.claimToProve = act.blockerClaim;
+          act.deadline = Date.now() + CONF.TIMINGS.ACTION_TIMEOUT;
+          return act;
+        },
+        { applyLocally: false },
+      );
+      appendRoomLog(`${me?.name || "Player"} challenges the block.`, "warn");
     }
   }
 
@@ -1834,15 +2008,11 @@
       const card = me.hand[cIdx];
       const claim = act.claimToProve;
 
-      let valid = card.type === claim;
-
-      if (act.type === "Steal" && claim === "Captain") {
-        if (["Captain", "Ambassador", "Inquisitor"].includes(card.type))
-          valid = true;
-      }
+      const valid = card.type === claim;
 
       await runTransaction(ref(db, `rooms/${roomId}`), (room) => {
         if (!room) return;
+        if (!room.pendingAction || room.pendingAction.id !== act.id) return room;
 
         if (valid) {
           room.deck.push(card.type);
@@ -1856,6 +2026,7 @@
           room.pendingAction.status = "RESOLVING_DEATH";
           room.pendingAction.target = room.pendingAction.challenger;
           room.pendingAction.proven = true;
+          room.pendingAction.deadline = Date.now() + CONF.TIMINGS.ACTION_TIMEOUT;
         }
 
         return room;
@@ -1889,6 +2060,7 @@
         status: "INQ_LOOKING",
         cardShown: me.hand[cIdx].type,
         cardIndex: cIdx,
+        deadline: Date.now() + CONF.TIMINGS.ACTION_TIMEOUT,
       });
     }
   }
@@ -1899,6 +2071,7 @@
 
       const act = room.pendingAction;
       const p = room.players[user.uid];
+      if (!act || !p?.hand?.[cIdx]) return room;
 
       p.hand[cIdx].alive = false;
       if (!p.hand.some((c) => c.alive)) p.alive = false;
@@ -1926,12 +2099,11 @@
       }
 
       if (proceed) {
-        if (
+        const shouldContinueSpecialFlow =
           (act.type === "Exchange" || act.type === "Inquisitor") &&
           !failedBluff &&
-          !act.blocker
-        ) {
-        } else {
+          !act.blocker;
+        if (!shouldContinueSpecialFlow) {
           room.pendingAction = null;
           advanceTurn(room);
         }
@@ -1948,11 +2120,14 @@
   }
 
   async function resolveAction(act, blocked) {
+    if (!act?.id) return;
     await runTransaction(ref(db, `rooms/${roomId}`), (room) => {
       if (!room) return;
+      if (!room.pendingAction) return room;
+      if (room.pendingAction.id !== act.id) return room;
 
       if (!blocked) {
-        applyEffect(room, act);
+        applyEffect(room, room.pendingAction);
       } else {
         if (act.type === "Assassinate") room.players[act.source].coins += 3;
         room.pendingAction = null;
@@ -1966,6 +2141,7 @@
   function applyEffect(room, act) {
     const s = room.players[act.source];
     const t = act.target ? room.players[act.target] : null;
+    if (!s) return;
 
     try {
       if (act.type === "Income") playSound("coin_gain");
@@ -1978,7 +2154,9 @@
       if (act.type === "Challenge") playSound("challenge");
       if (act.type === "Steal") playSound("coin_spend");
       if (act.type === "Convert") playSound("coin_spend");
-    } catch {}
+    } catch {
+      return;
+    }
 
     if (act.type === "Exchange") {
       room.players[act.source].hand.push({
@@ -2014,6 +2192,11 @@
     if (act.type === "Tax") s.coins += 3;
 
     if (act.type === "Steal") {
+      if (!t) {
+        room.pendingAction = null;
+        advanceTurn(room);
+        return;
+      }
       const v = Math.min(2, t.coins);
       s.coins += v;
       t.coins -= v;
@@ -2031,6 +2214,7 @@
 
     if (act.type === "Assassinate" || act.type === "Coup") {
       room.pendingAction.status = "RESOLVING_DEATH";
+      room.pendingAction.deadline = Date.now() + CONF.TIMINGS.ACTION_TIMEOUT;
       return;
     }
 
@@ -2115,14 +2299,28 @@
     }
   }
 
-  function sendChat() {
-    if (!inputChat) return;
+  async function sendChat() {
+    const text = sanitizeChatMessage(inputChat);
+    if (!text || !user?.uid) return;
 
-    push(ref(db, `rooms/${roomId}/chat`), {
-      sender: me.name,
-      text: inputChat,
-      timestamp: serverTimestamp(),
-    });
+    const inRoom = !!(roomId && me && roomData?.players?.[user.uid]);
+    const sender = inRoom
+      ? me.name
+      : sanitizePlayerName(inputName) || `Agent-${user.uid.slice(0, 6)}`;
+    if (inRoom) {
+      await submitRoomIntent("CHAT_SEND", { sender, text });
+    } else {
+      await appendCappedEntry(
+        "lobby_chat",
+        {
+          sender,
+          senderId: user.uid,
+          text,
+          timestamp: Date.now(),
+        },
+        80,
+      );
+    }
 
     inputChat = "";
     playSound("click");
@@ -2164,10 +2362,6 @@
   }
 
   onMount(() => {
-    if (!localStorage.getItem("coup_tutorial_seen")) showTutorial = true;
-
-    document.documentElement.setAttribute("data-skin", currentSkin);
-
     if (canvasRef) {
       const ctx = canvasRef.getContext("2d");
       let w = window.innerWidth;
@@ -2199,6 +2393,11 @@
       let lastT = 0;
 
       const animate = (t) => {
+        if (document.visibilityState !== "visible") {
+          particlesRAF = requestAnimationFrame(animate);
+          return;
+        }
+
         if (view === "rules" || view === "about" || view === "changelog") {
           particlesRAF = requestAnimationFrame(animate);
           return;
@@ -2230,6 +2429,11 @@
     coinSys.setDomRefs({ canvasEl: null, playerEl: playerCoinRef });
 
     const loop = () => {
+      if (document.visibilityState !== "visible") {
+        animFrame = requestAnimationFrame(loop);
+        return;
+      }
+
       if (view === "game") {
         if (coinSys) {
           if (realTreasury !== visualTreasury) {
@@ -2269,22 +2473,24 @@
       if (treasuryBoxRef) resizeObserver.observe(treasuryBoxRef);
     }, 1000);
 
-    onAuthStateChanged(auth, (u) => {
+    authUnsubscribe = onAuthStateChanged(auth, (u) => {
       if (u) {
         user = u;
 
         const saved = localStorage.getItem("coup_session");
-        const hashPath = window.location.hash.replace(/^#/, "") || "/";
+        const hashPath = window.location.hash.replace(/^#/, "");
+        const historyPath = window.location.pathname || "/";
+        const bootPath = hashPath || historyPath;
 
         isLoading = false;
 
-        const match = hashPath.match(/^\/room\/([A-Za-z0-9]+)$/);
+        const match = bootPath.match(/^\/room\/([A-Za-z0-9]+)$/);
         const rid = match ? match[1].toUpperCase() : null;
 
         if (rid) return connectToRoom(rid);
         if (saved) return connectToRoom(saved.toUpperCase());
 
-        applyRoute(hashPath);
+        applyRoute(bootPath);
         fetchLobbies();
         view = "menu";
         return;
@@ -2348,6 +2554,8 @@
     const onVis = async () => {
       if (document.visibilityState === "visible") {
         if (ambienceEnabled) await ambienceEngine.start();
+      } else {
+        ambienceEngine.fadeTo(0, 220);
       }
     };
     document.addEventListener("visibilitychange", onVis);
@@ -2355,6 +2563,8 @@
     return () => {
       if (roomListenerOff) roomListenerOff();
       if (lobbyListenerOff) lobbyListenerOff();
+      if (authUnsubscribe) authUnsubscribe();
+      stopFeedListeners();
       if (resizeHandler) window.removeEventListener("resize", resizeHandler);
       if (mouseDownHandler)
         window.removeEventListener("mousedown", mouseDownHandler);
@@ -2378,11 +2588,10 @@
         fireAudio.currentTime = 0;
       }
 
-      try {
-        resizeObserver.disconnect();
-      } catch {}
+      resizeObserver.disconnect();
 
       if (afkTimer) clearInterval(afkTimer);
+      if (notesPersistTimer) clearTimeout(notesPersistTimer);
 
       window.removeEventListener("pointermove", markActive);
       window.removeEventListener("keydown", markActive);
@@ -2435,7 +2644,7 @@
 <main class:ready={!isLoading}>
   <audio
     bind:this={rainAudio}
-    preload="auto"
+    preload="none"
     src={SOUNDS.rain_bg}
     loop
     playsinline
@@ -2443,7 +2652,7 @@
 
   <audio
     bind:this={fireAudio}
-    preload="auto"
+    preload="none"
     src={SOUNDS.fire_bg}
     loop
     playsinline
@@ -2536,6 +2745,9 @@
       {/if}
       {#if view === "about" && AboutComp}
         <svelte:component this={AboutComp} on:close={() => navTo("menu")} />
+      {/if}
+      {#if view === "changelog" && ChangelogComp}
+        <svelte:component this={ChangelogComp} on:close={() => navTo("menu")} />
       {/if}
     </div>
   {/if}
@@ -2720,7 +2932,7 @@
         <div class="turn-ind" class:my-turn={isMyTurn}>
           {turnPlayerId === user.uid
             ? "YOUR TURN"
-            : `${roomData.players[turnPlayerId].name}'S TURN`}
+            : `${roomData.players?.[turnPlayerId]?.name || "UNKNOWN"}'S TURN`}
         </div>
         <div></div>
       </div>
@@ -3221,21 +3433,30 @@
   {/if}
 
   {#if showKickConfirm}
-    <div class="modal-overlay" on:click={cancelKick} aria-hidden="true">
+    <div
+      class="modal-overlay"
+      role="button"
+      tabindex="0"
+      on:click={cancelKick}
+      on:keydown={(e) => handleKey(e, cancelKick)}
+    >
       <div
         class="modal-card"
-        role="button"
-        tabindex="0"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="kick-modal-title"
+        aria-describedby="kick-modal-description"
+        tabindex="-1"
         on:click|stopPropagation
         on:keydown={(e) => {
-          if (e.key === "Enter" || e.key === " ") {
+          if (e.key === "Escape") {
             e.preventDefault();
-            e.currentTarget.click();
+            cancelKick();
           }
         }}
       >
-        <div class="modal-title">CONFIRM EXTRACTION</div>
-        <div class="modal-text">
+        <div class="modal-title" id="kick-modal-title">CONFIRM EXTRACTION</div>
+        <div class="modal-text" id="kick-modal-description">
           Remove <strong>{kickTargetName}</strong> from the lobby?
           <br />
           They will be disconnected instantly.

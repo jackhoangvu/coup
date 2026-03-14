@@ -1,6 +1,5 @@
 <script>
   import { onMount, createEventDispatcher } from "svelte";
-  import ICONS from "./lib/icons.json";
   import Icon from "@iconify/svelte";
 
   const dispatch = createEventDispatcher();
@@ -8,10 +7,6 @@
 
   function close() {
     dispatch("close");
-  }
-
-  function onKeyDown(e) {
-    if (e.key === "Escape") close();
   }
 
   onMount(() => {

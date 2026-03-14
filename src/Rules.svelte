@@ -7,7 +7,6 @@
 
   let visible = false;
   let booted = false;
-  let activeId = "intro";
 
   const nav = [
     {
@@ -88,7 +87,6 @@
               (a, b) => (b.intersectionRatio ?? 0) - (a.intersectionRatio ?? 0),
             )[0];
           if (!best) return;
-          activeId = best.target.id;
         },
         {
           root,
@@ -108,6 +106,8 @@
     };
   });
 </script>
+
+<svelte:window on:keydown={onKeyDown} />
 
 <section
   class="rules-shell"
