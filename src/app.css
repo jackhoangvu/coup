@@ -298,62 +298,37 @@ img {
   --wood-ink: oklch(92% 0.03 95);
   --wood-shadow: oklch(0% 0 0 / 0.65);
 
-  /* Wood tonal base */
-  --wood-dark: oklch(18% 0.04 50);
-  --wood-mid: oklch(26% 0.05 55);
-  --wood-light: oklch(38% 0.06 60);
+  /* Legacy `wood-*` tokens now mapped to cyber-blue glass style */
+  --wood-dark: oklch(13% 0.04 250);
+  --wood-mid: oklch(18% 0.05 245);
+  --wood-light: oklch(24% 0.06 238);
 
-  --wood-gloss-top: oklch(100% 0 0 / 0.12);
-  --wood-gloss-bot: oklch(0% 0 0 / 0.35);
+  --wood-gloss-top: oklch(100% 0 0 / 0.1);
+  --wood-gloss-bot: oklch(0% 0 0 / 0.34);
 
-  /* grain stripes */
-  --wood-grain-1: oklch(12% 0.03 55 / 0.85);
-  --wood-grain-2: oklch(28% 0.05 58 / 0.52);
-  --wood-grain-3: oklch(45% 0.06 62 / 0.22);
-
-  --wood-accent: var(--gold-main);
-  --wood-accent-glow: var(--gold-glow);
+  --wood-accent: oklch(80% 0.12 232);
+  --wood-accent-glow: oklch(80% 0.12 232 / 0.25);
 
   --wood-bg: radial-gradient(
-      circle at 20% 15%,
-      oklch(100% 0 0 / 0.06) 0 12%,
-      transparent 13%
+      80% 160% at 8% 0%,
+      oklch(78% 0.12 234 / 0.1),
+      transparent 46%
     ),
     radial-gradient(
-      circle at 70% 65%,
-      oklch(0% 0 0 / 0.22) 0 14%,
-      transparent 15%
+      80% 140% at 95% 100%,
+      oklch(70% 0.14 245 / 0.12),
+      transparent 55%
     ),
-    /* long wood grain streaks */
-      repeating-linear-gradient(
-        90deg,
-        var(--wood-grain-1) 0px,
-        var(--wood-grain-1) 2px,
-        transparent 6px,
-        transparent 14px,
-        var(--wood-grain-2) 20px,
-        transparent 28px,
-        transparent 40px
-      ),
-    /* cross grain*/
-      repeating-linear-gradient(
-        12deg,
-        transparent 0px,
-        transparent 22px,
-        var(--wood-grain-3) 24px,
-        transparent 32px
-      ),
-    /* base tone */
-      linear-gradient(
-        160deg,
-        var(--wood-light),
-        var(--wood-mid) 45%,
-        var(--wood-dark) 100%
-      );
+    linear-gradient(
+      145deg,
+      var(--wood-light),
+      var(--wood-mid) 48%,
+      var(--wood-dark) 100%
+    );
 
-  --wood-border: 1px solid oklch(85% 0.08 80 / 0.22);
+  --wood-border: 1px solid oklch(79% 0.11 234 / 0.28);
 
-  --wood-shadow-stack: 0 18px 42px oklch(0% 0 0 / 0.6),
+  --wood-shadow-stack: 0 18px 42px oklch(0% 0 0 / 0.62),
     inset 0 1px 0 var(--wood-gloss-top),
     inset 0 -10px 18px var(--wood-gloss-bot);
 
@@ -379,23 +354,7 @@ body {
   font-size: clamp(14px, 1.5vw, 16px);
   line-height: 1.6;
   color: var(--txt-pure);
-
-  background: radial-gradient(
-      1200px 800px at 20% 0%,
-      oklch(22% 0.07 230 / 0.25),
-      transparent 55%
-    ),
-    radial-gradient(
-      1200px 900px at 80% 10%,
-      oklch(20% 0.08 260 / 0.22),
-      transparent 60%
-    ),
-    radial-gradient(
-      900px 900px at 50% 120%,
-      oklch(20% 0.12 45 / 0.08),
-      transparent 55%
-    ),
-    var(--abyss-black);
+  background: var(--abyss-black);
 
   perspective: 2000px;
 
@@ -575,12 +534,44 @@ img {
 }
 
 main {
+  position: relative;
+  z-index: 1;
   opacity: 0;
-  transition: opacity 1s;
+  transition: opacity 1s var(--ease-smooth);
+}
+
+main::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -2;
+  pointer-events: none;
+  background-image: url("/mtbg.png");
+  background-repeat: no-repeat;
+  background-size: cover;
+  background-position: center center;
+  opacity: 0;
+  transition: opacity 1s var(--ease-smooth);
+  transform: translateZ(0);
 }
 
 main.ready {
   opacity: 1;
+}
+
+main.ready::before {
+  opacity: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  main,
+  main::before {
+    transition-duration: 0ms !important;
+  }
+
+  main::before {
+    opacity: 1;
+  }
 }
 
 .vignette {
@@ -1402,12 +1393,14 @@ main.ready {
   display: flex;
   align-items: center;
   box-shadow: var(--shadow-stack-md);
+  transform: translateZ(0);
+  will-change: transform, box-shadow, filter;
 }
 
 .btn-exit {
   background: var(--wood-bg);
-  border: 1px solid oklch(58% 0.2 32 / 0.35);
-  color: var(--blood-vivid);
+  border: 1px solid oklch(80% 0.12 232 / 0.34);
+  color: oklch(95% 0.03 240);
 
   padding: 0.75rem 1.5rem;
   border-radius: var(--radius-md);
@@ -1421,7 +1414,7 @@ main.ready {
 
   transform-origin: bottom left;
 
-  box-shadow: var(--wood-shadow-stack), 0 0 26px var(--blood-glow);
+  box-shadow: var(--wood-shadow-stack), 0 0 28px oklch(78% 0.12 232 / 0.22);
 
   transition: transform var(--t-med) var(--ease-elastic),
     box-shadow var(--t-med) var(--ease-smooth),
@@ -1433,10 +1426,11 @@ main.ready {
 }
 
 .btn-exit:hover {
-  transform: translateY(-2px) scale(1.05) rotate(2deg);
-  filter: brightness(1.07) saturate(1.05);
-  box-shadow: var(--wood-shadow-stack), 0 0 48px var(--blood-glow),
-    0 0 110px oklch(58% 0.2 32 / 0.22);
+  transform: translateY(-2px) scale(1.03);
+  filter: brightness(1.08) saturate(1.08);
+  border-color: oklch(82% 0.13 232 / 0.55);
+  box-shadow: var(--wood-shadow-stack), 0 0 44px oklch(78% 0.12 232 / 0.34),
+    0 0 96px oklch(78% 0.12 232 / 0.18);
 }
 
 .btn-exit:active {
@@ -1446,6 +1440,8 @@ main.ready {
 
 .btn-exit .iconify {
   font-size: 1.5rem;
+  color: oklch(84% 0.13 232);
+  filter: drop-shadow(0 0 14px oklch(78% 0.12 232 / 0.34));
 }
 
 .sound-controls {
@@ -1454,9 +1450,9 @@ main.ready {
   border-radius: 16px;
 
   background: var(--wood-bg);
-  border: 1px solid oklch(85% 0.08 80 / 0.2);
+  border: 1px solid oklch(79% 0.11 234 / 0.28);
 
-  box-shadow: var(--wood-shadow-stack);
+  box-shadow: var(--wood-shadow-stack), 0 0 24px oklch(76% 0.1 232 / 0.16);
 
   display: flex;
   align-items: center;
@@ -1469,15 +1465,31 @@ main.ready {
   isolation: isolate;
 }
 
+.sound-controls::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  border-radius: inherit;
+  opacity: 0.46;
+  background: linear-gradient(
+    118deg,
+    transparent 0%,
+    oklch(100% 0 0 / 0.08) 26%,
+    transparent 48%
+  );
+  animation: controlsSweep 4.8s var(--ease-smooth) infinite;
+}
+
 .btn-sound {
   width: 46px;
   height: 46px;
   border-radius: 14px;
 
   background: var(--wood-bg);
-  border: 1px solid oklch(85% 0.08 80 / 0.22);
+  border: 1px solid oklch(79% 0.11 234 / 0.3);
 
-  color: var(--gold-main);
+  color: oklch(82% 0.13 232);
 
   box-shadow: var(--wood-shadow-stack);
 
@@ -1512,9 +1524,9 @@ main.ready {
 }
 
 .btn-sound:hover {
-  transform: translateY(-2px) rotate(-2deg);
-  box-shadow: var(--wood-shadow-stack), 0 0 18px var(--gold-glow);
-  filter: brightness(1.05) saturate(1.03);
+  transform: translateY(-2px) scale(1.02);
+  box-shadow: var(--wood-shadow-stack), 0 0 24px oklch(78% 0.12 232 / 0.26);
+  filter: brightness(1.07) saturate(1.06);
 }
 
 .btn-sound:hover::after {
@@ -1522,9 +1534,24 @@ main.ready {
 }
 
 .btn-sound.off {
-  color: var(--blood-vivid);
-  border-color: var(--blood-main);
-  box-shadow: var(--wood-shadow-stack), 0 0 22px var(--blood-glow);
+  color: oklch(73% 0.12 24);
+  border-color: oklch(72% 0.12 24 / 0.55);
+  box-shadow: var(--wood-shadow-stack), 0 0 22px oklch(73% 0.12 24 / 0.32);
+}
+
+@keyframes controlsSweep {
+  0% {
+    transform: translateX(-55%);
+    opacity: 0.14;
+  }
+  50% {
+    transform: translateX(20%);
+    opacity: 0.56;
+  }
+  100% {
+    transform: translateX(80%);
+    opacity: 0.12;
+  }
 }
 
 .sound-slider {
@@ -1694,6 +1721,7 @@ main.ready {
   margin-bottom: 2rem;
 
   display: flex;
+  flex-direction: column;
   align-items: center;
   justify-content: space-between;
 
@@ -1706,6 +1734,7 @@ main.ready {
 
 .lobby-header h2 {
   width: fit-content;
+
   margin-bottom: 1rem;
 
   color: var(--txt-dim);
@@ -1722,6 +1751,8 @@ main.ready {
   position: absolute;
   left: 0;
   bottom: -10px;
+
+  margin: 1rem 0;
 
   width: 100%;
   height: 2px;
@@ -1918,10 +1949,9 @@ main.ready {
   justify-content: center;
 
   background: oklch(0% 0 0 / 0.28);
-  padding: 0 10px;
+  padding: 10px;
 
   border-radius: 50px;
-  border: 1px solid oklch(70% 0.12 220 / 0.16);
 }
 
 .circle-presence {

@@ -927,6 +927,21 @@
     jitter: 0.04, // 4%
   };
 
+  const SFX_MIN_GAP_MS = {
+    click: 80,
+    toast: 260,
+    deny: 180,
+    ready: 220,
+    turn: 500,
+    coin_gain: 140,
+    coin_spend: 140,
+    challenge: 420,
+    block: 360,
+    assassinate: 700,
+    coup: 850,
+    kick: 700,
+  };
+
   // State
   let user = null;
   let view = "menu";
@@ -999,6 +1014,7 @@
   let reformistAliveCount = 0;
   let opponentAliveCount = 0;
   let lastCoinSync = 0;
+  let lastResolvedActionSfxId = null;
 
   onMount(() => {
     sfxEnabled = localStorage.getItem("coup_sfx_enabled") !== "0";
@@ -1196,9 +1212,15 @@
 
   //Audio
   function toggleSfx() {
-    sfxEnabled = !sfxEnabled;
+    const next = !sfxEnabled;
+    if (next) {
+      sfxEnabled = true;
+      playSound("click", { force: true, bypassCooldown: true });
+    } else {
+      playSound("click", { force: true, bypassCooldown: true });
+      sfxEnabled = false;
+    }
     localStorage.setItem("coup_sfx_enabled", sfxEnabled ? "1" : "0");
-    playSound("click");
   }
 
   function setSfxVolume(v) {
@@ -1207,14 +1229,22 @@
   }
 
   const _sfxPool = new Map();
+  const _sfxLastAt = new Map();
 
-  function playSound(key) {
-    if (!sfxEnabled) return;
+  function playSound(key, options = {}) {
+    const { force = false, bypassCooldown = false } = options;
+    if (!force && !sfxEnabled) return;
 
     const src = SOUNDS[key];
     if (!src) return;
 
     try {
+      const now = performance.now();
+      const minGap = SFX_MIN_GAP_MS[key] ?? 120;
+      const lastAt = _sfxLastAt.get(key) ?? -Infinity;
+      if (!bypassCooldown && now - lastAt < minGap) return;
+      _sfxLastAt.set(key, now);
+
       let arr = _sfxPool.get(src);
       if (!arr) _sfxPool.set(src, (arr = []));
 
@@ -1238,6 +1268,39 @@
       a.play().catch(() => {});
     } catch {
       return;
+    }
+  }
+
+  function playResolvedActionSound(action) {
+    if (!action?.id) return;
+    if (lastResolvedActionSfxId === action.id) return;
+    lastResolvedActionSfxId = action.id;
+
+    if (action.type === "Income" || action.type === "Foreign Aid" || action.type === "Tax")
+      return playSound("coin_gain");
+    if (action.type === "Embezzle") return playSound("coin_gain");
+    if (action.type === "Steal" || action.type === "Convert")
+      return playSound("coin_spend");
+    if (action.type === "Assassinate") return playSound("assassinate");
+    if (action.type === "Coup") return playSound("coup");
+  }
+
+  function syncPendingActionAudio(prevAction, nextAction) {
+    if (prevAction?.id && !nextAction) {
+      playResolvedActionSound(prevAction);
+      return;
+    }
+
+    if (!nextAction?.id) return;
+    if (!prevAction?.id || prevAction.id !== nextAction.id) return;
+    if (prevAction.status === nextAction.status) return;
+
+    if (nextAction.status === "BLOCKED") {
+      playSound("block");
+      return;
+    }
+    if (nextAction.status === "CHALLENGED") {
+      playSound("challenge");
     }
   }
 
@@ -1470,6 +1533,7 @@
 
     const code = sanitizeRoomCode(codeOverride || inputCode);
     if (!code) return showWarning(WARN.INVALID_COORDINATES);
+    playSound("click");
     const rRef = ref(db, `rooms/${code}`);
     const snap = await get(rRef);
 
@@ -1546,6 +1610,7 @@
 
     roomListenerOff = onValue(ref(db, `rooms/${code}`), (snap) => {
       const d = snap.val();
+      const prevPendingAction = roomData?.pendingAction || null;
 
       if (!d) {
         leaveRoomLocalState();
@@ -1559,6 +1624,7 @@
       }
 
       roomData = d;
+      syncPendingActionAudio(prevPendingAction, d.pendingAction || null);
       isHost = d.host === user.uid;
       me = d.players?.[user.uid] || null;
       enforcePendingDeadline(d);
@@ -1867,17 +1933,20 @@
     }
 
     if (selectedMove.id === "Inquisitor") {
+      playSound("click");
       inquisitorAction = { target: uid, move: selectedMove };
       isTargeting = false;
       return;
     }
 
+    playSound("click");
     commitAction(selectedMove, uid);
     isTargeting = false;
   }
 
   async function commitInquisitor(type) {
     if (!inquisitorAction?.target || !user?.uid || !roomId) return;
+    playSound("click");
     const t = inquisitorAction.target;
     inquisitorAction = null;
 
@@ -1934,7 +2003,8 @@
 
     if (type === "ALLOW") {
       if (pending.source === user.uid) return;
-      set(ref(db, `rooms/${roomId}/pendingAction/votes/${user.uid}`), "ALLOW");
+      await set(ref(db, `rooms/${roomId}/pendingAction/votes/${user.uid}`), "ALLOW");
+      playSound("click");
       return;
     }
 
@@ -1956,6 +2026,7 @@
         { applyLocally: false },
       );
       appendRoomLog(`${me?.name || "Player"} blocks with ${claim}.`, "warn");
+      playSound("block");
       return;
     }
 
@@ -1976,6 +2047,7 @@
         { applyLocally: false },
       );
       appendRoomLog(`${me?.name || "Player"} challenges the move.`, "warn");
+      playSound("challenge");
       return;
     }
 
@@ -1995,6 +2067,7 @@
         { applyLocally: false },
       );
       appendRoomLog(`${me?.name || "Player"} challenges the block.`, "warn");
+      playSound("challenge");
     }
   }
 
@@ -2142,21 +2215,6 @@
     const s = room.players[act.source];
     const t = act.target ? room.players[act.target] : null;
     if (!s) return;
-
-    try {
-      if (act.type === "Income") playSound("coin_gain");
-      if (act.type === "Foreign Aid") playSound("coin_gain");
-      if (act.type === "Tax") playSound("coin_gain");
-
-      if (act.type === "Assassinate") playSound("assassinate");
-      if (act.type === "Coup") playSound("coup");
-
-      if (act.type === "Challenge") playSound("challenge");
-      if (act.type === "Steal") playSound("coin_spend");
-      if (act.type === "Convert") playSound("coin_spend");
-    } catch {
-      return;
-    }
 
     if (act.type === "Exchange") {
       room.players[act.source].hand.push({
@@ -2345,10 +2403,12 @@
   }
 
   function closeInspector() {
+    playSound("click");
     inspectorCard = null;
   }
 
   function cancelTarget() {
+    playSound("click");
     isTargeting = false;
     selectedMove = null;
   }

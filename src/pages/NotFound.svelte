@@ -57,8 +57,8 @@
     padding: 2rem;
     background: radial-gradient(
       circle at 50% 35%,
-      oklch(20% 0.06 40 / 0.25),
-      oklch(5% 0.02 20 / 0.95)
+      oklch(22% 0.07 238 / 0.3),
+      oklch(6% 0.02 250 / 0.95)
     );
   }
 
@@ -66,10 +66,10 @@
     width: min(820px, 92vw);
     padding: 3rem;
     border-radius: 28px;
-    border: 1px solid oklch(85% 0.16 85 / 0.18);
+    border: 1px solid oklch(80% 0.11 232 / 0.24);
     background: linear-gradient(
       160deg,
-      oklch(14% 0.03 20 / 0.88),
+      oklch(15% 0.04 245 / 0.88),
       oklch(10% 0.02 260 / 0.92)
     );
     box-shadow: 0 30px 90px oklch(0% 0 0 / 0.75);
@@ -111,18 +111,18 @@
     text-transform: uppercase;
     padding: 0.65rem 1rem;
     border-radius: 999px;
-    background: oklch(85% 0.16 85 / 0.08);
-    border: 1px solid oklch(85% 0.16 85 / 0.22);
-    color: var(--gold-main);
-    box-shadow: 0 0 25px var(--gold-glow);
+    background: oklch(80% 0.11 232 / 0.08);
+    border: 1px solid oklch(80% 0.11 232 / 0.3);
+    color: oklch(90% 0.04 242);
+    box-shadow: 0 0 25px oklch(74% 0.11 232 / 0.2);
   }
 
   .nf-code {
     font-family: var(--font-mono);
     font-weight: 900;
     font-size: 2.6rem;
-    color: var(--blood-vivid);
-    text-shadow: 0 0 30px var(--blood-glow);
+    color: oklch(82% 0.13 232);
+    text-shadow: 0 0 30px oklch(74% 0.11 232 / 0.3);
   }
 
   .nf-title {
@@ -171,7 +171,7 @@
     font-size: 1.05rem;
     text-transform: uppercase;
     background: oklch(0% 0 0 / 0.25);
-    border: 1px solid oklch(85% 0.16 85 / 0.25);
+    border: 1px solid oklch(80% 0.11 232 / 0.3);
     color: var(--txt-pure);
     transition:
       transform 0.25s var(--ease-elastic),
@@ -181,8 +181,8 @@
 
   .nf-btn-secondary:hover {
     transform: translateY(-2px);
-    border-color: var(--gold-main);
-    box-shadow: 0 0 35px var(--gold-glow);
+    border-color: oklch(80% 0.12 232);
+    box-shadow: 0 0 35px oklch(74% 0.11 232 / 0.26);
   }
 
   .nf-hint {
@@ -190,7 +190,7 @@
     font-family: var(--font-mono);
     font-size: 0.9rem;
     letter-spacing: 0.08em;
-    color: oklch(85% 0.06 70 / 0.55);
+    color: oklch(85% 0.04 240 / 0.55);
     display: flex;
     justify-content: center;
     gap: 0.6rem;
@@ -201,10 +201,10 @@
   .nf-kbd {
     padding: 0.25rem 0.55rem;
     border-radius: 8px;
-    border: 1px solid oklch(85% 0.16 85 / 0.18);
+    border: 1px solid oklch(80% 0.11 232 / 0.24);
     background: oklch(0% 0 0 / 0.3);
-    color: var(--gold-main);
-    box-shadow: 0 0 15px var(--gold-glow);
+    color: oklch(88% 0.05 240);
+    box-shadow: 0 0 15px oklch(74% 0.11 232 / 0.22);
   }
 
   @keyframes nfPop {

@@ -1,175 +1,232 @@
 <script>
-  import { onMount, createEventDispatcher } from "svelte";
+  import { createEventDispatcher, onMount } from "svelte";
   import Icon from "@iconify/svelte";
 
   const dispatch = createEventDispatcher();
+
   let visible = false;
+
+  const pillars = [
+    {
+      icon: "mdi:lightning-bolt-outline",
+      title: "Tactical Clarity",
+      text: "Every interaction is designed to expose intent fast, reduce ambiguity, and keep the pressure on decisions, not interface friction.",
+    },
+    {
+      icon: "mdi:database-sync-outline",
+      title: "Realtime Confidence",
+      text: "State updates are framed for immediate comprehension so players understand what changed, why it changed, and what they can do next.",
+    },
+    {
+      icon: "mdi:shield-check-outline",
+      title: "Security by Design",
+      text: "The experience is built around defensive defaults: validated input, membership checks, bounded logs, and deterministic turn handling.",
+    },
+    {
+      icon: "mdi:palette-swatch-outline",
+      title: "Deliberate Aesthetics",
+      text: "A restrained neon-cyan language replaces visual noise with signal, guiding attention through contrast, rhythm, and motion restraint.",
+    },
+    {
+      icon: "mdi:gauge",
+      title: "Performance Budget",
+      text: "Animation, media, and rendering are shaped around practical device limits, so atmosphere stays rich without burning battery.",
+    },
+    {
+      icon: "mdi:account-group-outline",
+      title: "Social Leverage",
+      text: "The UI amplifies bluff dynamics: turn ownership, claim windows, and challenge context are readable at a glance under pressure.",
+    },
+  ];
+
+  const milestones = [
+    {
+      stage: "v1 Foundation",
+      detail:
+        "Core game loop, multiplayer synchronization, and scene architecture built around predictable interaction flow.",
+    },
+    {
+      stage: "v2 Hardening",
+      detail:
+        "Realtime guards, intent pipeline support, bounded chat/log streams, and Firebase security artifacts introduced.",
+    },
+    {
+      stage: "v3 Experience",
+      detail:
+        "Blue-system visual overhaul, reduced clipping risk, improved responsive readability, and richer tactical guidance.",
+    },
+  ];
 
   function close() {
     dispatch("close");
   }
 
   onMount(() => {
-    const t = setTimeout(() => (visible = true), 80);
-    return () => clearTimeout(t);
-  });
+    const timer = setTimeout(() => {
+      visible = true;
+    }, 80);
 
-  const specs = [
-    {
-      icon: "simple-icons:svelte",
-      title: "REACTIVE CORE",
-      text: "Built for instant feedback loops - the UI responds like hardware. Animations feel physical, state changes feel inevitable.",
-    },
-    {
-      icon: "simple-icons:firebase",
-      title: "REALTIME SYNC",
-      text: "Every bluff, block, coup, and challenge replicates fast. When the table turns, it turns for everyone - together.",
-    },
-    {
-      icon: "mdi:palette-swatch",
-      title: "OKLCH COLOR SYSTEM",
-      text: "Perceptually uniform gradients. Cinematic glow. No ugly banding. The entire UI is tuned to read like a golden terminal in the abyss.",
-    },
-    {
-      icon: "mdi:shield-lock-outline",
-      title: "ANTI-CHAOS UX",
-      text: "The interface prevents misclick disasters while still letting you make terrible decisions on purpose.",
-    },
-    {
-      icon: "mdi:flash-outline",
-      title: "PERFORMANCE FIRST",
-      text: "Glows, blur, scanlines - optimized to avoid jank. The game should feel ruthless, not laggy.",
-    },
-    {
-      icon: "mdi:account-group-outline",
-      title: "SOCIAL WARFARE",
-      text: "The real gameplay isn't cards - it's your timing, confidence, and nerve. The UI is just the battlefield lighting.",
-    },
-  ];
+    return () => clearTimeout(timer);
+  });
 </script>
 
-<section class="about-shell" class:visible aria-label="About page">
-  <div class="fx fx-vignette" aria-hidden="true"></div>
-  <div class="fx fx-scanlines" aria-hidden="true"></div>
-  <div class="fx fx-grain" aria-hidden="true"></div>
-  <div class="fx fx-bloom" aria-hidden="true"></div>
+<section class="about-shell" class:visible aria-label="About Coup Reformation">
+  <div class="fx fx-grid" aria-hidden="true"></div>
+  <div class="fx fx-glow" aria-hidden="true"></div>
+  <div class="fx fx-noise" aria-hidden="true"></div>
 
-  <div class="about-body">
-    <section class="hero">
-      <div class="hero-bg" aria-hidden="true"></div>
-
-      <h1 class="hero-h1">
-        THE
-        <br />
-        MISSION
+  <div class="about-wrap">
+    <header class="hero card">
+      <p class="eyebrow">Mission Control</p>
+      <h1>
+        A cleaner battlefield for
+        <span>deception, timing, and nerve.</span>
       </h1>
-
-      <div class="hero-line" aria-hidden="true"></div>
-
-      <p class="hero-text">
-        Coup isn't a card game. It's a <span class="glow"
-          >conversation weapon</span
-        >. This project rebuilds the experience into a
-        <span class="glow">digital, lossless battlefield</span> - no setup time,
-        no table clutter, no excuses… just intent.
+      <p class="lede">
+        Coup Reformation is a multiplayer strategy interface focused on rapid
+        comprehension under pressure. The product goal is simple: less UI noise,
+        faster tactical intent, tighter trust boundaries.
       </p>
 
-      <div class="hero-notes">
-        <div class="note">
-          <div class="note-top">
-            <span class="n-dot"></span>
-            <span class="mono dim">Goal</span>
-          </div>
-          <div class="note-text">
-            Turn decisions into pressure. Turn pressure into mistakes.
-          </div>
+      <div class="hero-metrics" aria-label="Project highlights">
+        <div class="metric">
+          <span class="k">Realtime Sync</span>
+          <span class="v">Sub-second feedback loops</span>
         </div>
-
-        <div class="note hot">
-          <div class="note-top">
-            <span class="n-dot"></span>
-            <span class="mono dim">Rule</span>
-          </div>
-          <div class="note-text">If it feels safe, you're already losing.</div>
+        <div class="metric">
+          <span class="k">Secure Flows</span>
+          <span class="v">Validated writes + bounded streams</span>
         </div>
-
-        <div class="note ok">
-          <div class="note-top">
-            <span class="n-dot"></span>
-            <span class="mono dim">Promise</span>
-          </div>
-          <div class="note-text">The UI will never lie. Players will.</div>
+        <div class="metric">
+          <span class="k">UI Direction</span>
+          <span class="v">Minimal neon-cyan tactical language</span>
         </div>
       </div>
-    </section>
 
-    <section class="grid">
-      {#each specs as s}
-        <article class="spec">
-          <div class="spec-ico" aria-hidden="true">
-            <Icon icon={s.icon} />
-          </div>
-
-          <div class="spec-title">{s.title}</div>
-          <div class="spec-text">{s.text}</div>
-
-          <div class="spec-fx" aria-hidden="true"></div>
-        </article>
-      {/each}
-    </section>
-
-    <section class="credits">
-      <div class="credits-top">
-        <span class="mono dim">ARCHITECT</span>
-      </div>
-
-      <div class="signature">FOUNDER</div>
-
-      <p class="flavor">“Trust no one. Not even the UI.”</p>
-
-      <div class="credits-actions">
-        <button class="btn ghost" type="button" on:click={close}>
-          <span class="b-ico"><Icon icon="mdi:keyboard-return" /></span>
-          <span class="b-txt">RETURN</span>
+      <div class="hero-actions">
+        <button type="button" class="btn primary" on:click={close}>
+          <Icon icon="mdi:keyboard-return" />
+          Return to Menu
         </button>
+        <a href="#pillars" class="btn ghost">
+          <Icon icon="mdi:compass-outline" />
+          Explore Design Pillars
+        </a>
+      </div>
+    </header>
+
+    <section id="pillars" class="panel">
+      <div class="panel-head">
+        <h2>Design Pillars</h2>
+        <p>Built for competitive readability with cinematic restraint.</p>
+      </div>
+
+      <div class="pillars-grid">
+        {#each pillars as pillar}
+          <article class="pillar-card">
+            <div class="icon-wrap" aria-hidden="true">
+              <Icon icon={pillar.icon} />
+            </div>
+            <h3>{pillar.title}</h3>
+            <p>{pillar.text}</p>
+          </article>
+        {/each}
+      </div>
+    </section>
+
+    <section class="panel manifesto">
+      <div class="panel-head">
+        <h2>Product Manifest</h2>
+        <p>What this UI refuses to compromise.</p>
+      </div>
+
+      <ul>
+        <li>
+          <strong>Fast cognition:</strong> key actions, claim windows, and risk
+          states should be understandable in under two seconds.
+        </li>
+        <li>
+          <strong>Defensive defaults:</strong> network writes are treated as
+          hostile by default and validated at multiple layers.
+        </li>
+        <li>
+          <strong>Progressive enhancement:</strong> advanced color/motion effects
+          ship with support-query fallbacks so weak browsers remain stable.
+        </li>
+        <li>
+          <strong>Mood without clutter:</strong> atmosphere supports gameplay; it
+          never blocks the tactical core.
+        </li>
+      </ul>
+    </section>
+
+    <section class="panel roadmap">
+      <div class="panel-head">
+        <h2>Evolution Path</h2>
+        <p>How the project is maturing from prototype to dependable product.</p>
+      </div>
+
+      <div class="timeline">
+        {#each milestones as item, i}
+          <article class="step">
+            <span class="dot" aria-hidden="true">{i + 1}</span>
+            <div>
+              <h3>{item.stage}</h3>
+              <p>{item.detail}</p>
+            </div>
+          </article>
+        {/each}
       </div>
     </section>
   </div>
 </section>
 
 <style>
+  :global(:root) {
+    --about-bg-a: #060d1d;
+    --about-bg-b: #09142b;
+    --about-bg-c: #0b1d3a;
+    --about-card: rgba(9, 22, 43, 0.72);
+    --about-line: rgba(116, 198, 255, 0.32);
+    --about-line-soft: rgba(116, 198, 255, 0.14);
+    --about-text: #e9f4ff;
+    --about-dim: #a9c4df;
+    --about-accent: #70c8ff;
+    --about-accent-2: #42a5ff;
+  }
+
+  @supports (color: oklch(70% 0.12 240)) {
+    :global(:root) {
+      --about-bg-a: oklch(13% 0.04 250);
+      --about-bg-b: oklch(16% 0.05 248);
+      --about-bg-c: oklch(20% 0.07 245);
+      --about-card: oklch(18% 0.04 248 / 0.68);
+      --about-line: oklch(79% 0.11 234 / 0.34);
+      --about-line-soft: oklch(79% 0.11 234 / 0.16);
+      --about-text: oklch(96% 0.02 245);
+      --about-dim: oklch(82% 0.04 240);
+      --about-accent: oklch(80% 0.12 232);
+      --about-accent-2: oklch(72% 0.14 245);
+    }
+  }
+
   .about-shell {
     position: relative;
-    width: 100%;
+    min-height: 100%;
     height: 100%;
-    isolation: isolate;
-    overflow: hidden;
-
+    overflow-x: hidden;
+    overflow-y: auto;
+    color: var(--about-text);
+    background:
+      radial-gradient(120% 90% at 8% 8%, rgba(62, 165, 255, 0.2), transparent 58%),
+      radial-gradient(100% 80% at 94% 4%, rgba(45, 109, 255, 0.14), transparent 62%),
+      linear-gradient(140deg, var(--about-bg-a), var(--about-bg-b) 48%, var(--about-bg-c));
     opacity: 0;
-    transform: translateY(10px) scale(0.995);
-
+    transform: translateY(16px) scale(0.992);
     transition:
-      opacity var(--t-xslow) var(--ease-smooth),
-      transform var(--t-xslow) var(--ease-smooth);
-
-    background: radial-gradient(
-        circle at 15% 10%,
-        oklch(85% 0.16 85 / 0.08),
-        transparent 60%
-      ),
-      radial-gradient(
-        circle at 90% 85%,
-        oklch(70% 0.19 45 / 0.1),
-        transparent 60%
-      ),
-      radial-gradient(
-        circle at 50% 50%,
-        var(--void-surf) 0%,
-        var(--abyss-black) 75%
-      );
-
-    outline: none;
-    color: var(--txt-pure);
+      opacity 480ms var(--ease-smooth),
+      transform 480ms var(--ease-smooth);
+    isolation: isolate;
   }
 
   .about-shell.visible {
@@ -181,471 +238,359 @@
     position: absolute;
     inset: 0;
     pointer-events: none;
-  }
-
-  .fx-vignette {
     z-index: 0;
-    background: radial-gradient(
-      circle at center,
-      transparent 35%,
-      oklch(5% 0 0 / 0.82) 120%
+  }
+
+  .fx-grid {
+    background:
+      radial-gradient(90rem 42rem at 52% -8%, rgba(120, 198, 255, 0.12), transparent 62%),
+      linear-gradient(180deg, rgba(122, 198, 255, 0.06), transparent 42%);
+    opacity: 0.5;
+    transform: translateZ(0);
+    backface-visibility: hidden;
+  }
+
+  .fx-glow {
+    background:
+      radial-gradient(48rem 26rem at 84% 18%, rgba(80, 164, 255, 0.2), transparent 75%),
+      radial-gradient(50rem 30rem at 16% 88%, rgba(78, 204, 255, 0.18), transparent 78%);
+    opacity: 0.78;
+    animation: glowShift 9s ease-in-out infinite alternate;
+    transform: translateZ(0);
+    backface-visibility: hidden;
+  }
+
+  .fx-noise {
+    opacity: 0.07;
+    background: linear-gradient(
+      180deg,
+      rgba(164, 216, 255, 0.08) 0%,
+      rgba(96, 178, 255, 0.02) 34%,
+      transparent 100%
     );
-    mix-blend-mode: multiply;
-    opacity: 0.95;
+    transform: translateZ(0);
+    backface-visibility: hidden;
   }
 
-  .fx-scanlines {
-    z-index: 1;
-    opacity: 0.28;
-    background: repeating-linear-gradient(
-      0deg,
-      transparent,
-      transparent 2px,
-      oklch(0% 0 0 / 0.18) 3px
-    );
-    mix-blend-mode: multiply;
-  }
-
-  .fx-grain {
-    z-index: 2;
-    opacity: 0.085;
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)' opacity='.75'/%3E%3C/svg%3E");
-    background-size: 260px 260px;
-  }
-
-  .fx-bloom {
-    z-index: 3;
-    opacity: 0.28;
-    background: radial-gradient(
-        900px 420px at 50% -10%,
-        var(--gold-glow),
-        transparent 70%
-      ),
-      radial-gradient(
-        900px 520px at 50% 120%,
-        var(--flame-glow),
-        transparent 70%
-      );
-    mix-blend-mode: screen;
-    animation: bloomBreathe 5.4s var(--ease-smooth) infinite;
-  }
-
-  @keyframes bloomBreathe {
-    0% {
-      opacity: 0.26;
-      filter: saturate(1.05);
-    }
-    50% {
-      opacity: 0.36;
-      filter: saturate(1.12);
-    }
-    100% {
-      opacity: 0.26;
-      filter: saturate(1.05);
-    }
-  }
-
-  @keyframes hudScan {
-    0% {
-      transform: translateY(0);
-      opacity: 0;
-    }
-    15% {
-      opacity: 0.85;
-    }
-    55% {
-      opacity: 0.55;
-    }
-    100% {
-      transform: translateY(260px);
-      opacity: 0;
-    }
-  }
-
-  .mono {
-    font-family: var(--font-mono);
-    letter-spacing: 0.14em;
-    text-transform: uppercase;
-  }
-
-  .mono.dim {
-    color: var(--txt-dim);
-    opacity: 0.85;
-  }
-
-  @keyframes dotPulse {
-    0%,
-    100% {
-      transform: scale(0.9);
-      opacity: 0.75;
-    }
-    50% {
-      transform: scale(1.25);
-      opacity: 1;
-    }
-  }
-
-  .about-body {
+  .about-wrap {
     position: relative;
-    z-index: 10;
-    height: 100%;
-    overflow-y: auto;
-    overflow-x: hidden;
-    padding: 0 clamp(12px, 2.2vw, 22px) clamp(60px, 6vw, 90px);
+    z-index: 1;
+    width: min(1180px, 100%);
+    margin: 0 auto;
+    padding: clamp(1rem, 2.2vw, 2.2rem);
+    display: grid;
+    gap: clamp(1rem, 2vw, 1.6rem);
+  }
+
+  .card,
+  .panel {
+    border: 1px solid var(--about-line);
+    border-radius: 24px;
+    background: var(--about-card);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.08),
+      0 18px 60px rgba(6, 18, 40, 0.48);
+    overflow: visible;
   }
 
   .hero {
-    max-width: 1100px;
-    margin: 18px auto;
-    padding: clamp(18px, 3vw, 34px);
-
-    border-radius: 34px;
-    border: 1px solid oklch(85% 0.16 85 / 0.22);
-
-    background: radial-gradient(
-        900px 260px at 50% 0%,
-        oklch(70% 0.19 45 / 0.14),
-        transparent 72%
-      ),
-      radial-gradient(
-        900px 420px at 50% 120%,
-        oklch(55% 0.24 28 / 0.12),
-        transparent 70%
-      ),
-      linear-gradient(
-        160deg,
-        oklch(16% 0.04 25 / 0.86),
-        oklch(8% 0.02 20 / 0.92)
-      );
-
-    box-shadow: var(--shadow-stack-lg);
-    position: relative;
-    overflow: hidden;
+    padding: clamp(1.1rem, 3vw, 2.6rem);
+    display: grid;
+    gap: 1rem;
   }
 
-  .hero-bg {
-    position: absolute;
-    inset: 0;
-    pointer-events: none;
-    opacity: 0.65;
-    background: radial-gradient(
-        1200px 240px at 50% 0%,
-        oklch(85% 0.16 85 / 0.06),
-        transparent 70%
-      ),
-      linear-gradient(180deg, oklch(100% 0 0 / 0.03), transparent);
-  }
-
-  .hero-h1 {
-    position: relative;
-    z-index: 2;
-
+  .eyebrow {
     margin: 0;
-    font-family: var(--font-mono);
-    font-weight: var(--fw-black);
-    letter-spacing: 0.14em;
+    color: var(--about-accent);
     text-transform: uppercase;
-    font-size: clamp(3.5rem, 7vw, 7.2rem);
-
-    color: transparent;
-    background: linear-gradient(
-      to bottom,
-      oklch(100% 0 0) 0%,
-      var(--gold-main) 45%,
-      var(--flame-main) 120%
-    );
-    -webkit-background-clip: text;
-    background-clip: text;
-    -webkit-text-fill-color: transparent;
-
-    filter: drop-shadow(0 0 28px var(--gold-glow));
-    line-height: 0.86;
+    letter-spacing: 0.16em;
+    font-family: var(--font-mono);
+    font-size: 0.78rem;
   }
 
-  .hero-line {
-    position: relative;
-    z-index: 2;
-    margin: 18px 0;
-    height: 6px;
-    width: 120px;
-    border-radius: 999px;
-    background: linear-gradient(90deg, var(--flame-main), var(--gold-main));
-    box-shadow: 0 0 25px var(--flame-glow);
-    animation: lineGrow 0.9s var(--ease-elastic) forwards;
-    transform-origin: left center;
-    transform: scaleX(0.2);
-    opacity: 0;
-  }
-
-  @keyframes lineGrow {
-    to {
-      transform: scaleX(1);
-      opacity: 1;
-    }
-  }
-
-  .hero-text {
-    position: relative;
-    z-index: 2;
-    max-width: 720px;
-
-    font-family: var(--font-b);
-    color: var(--txt-dim);
-    line-height: 1.75;
-    font-size: 1.15rem;
+  h1 {
     margin: 0;
-  }
-
-  .glow {
-    color: var(--gold-main);
-    font-weight: var(--fw-black);
-    text-shadow: 0 0 22px var(--gold-glow);
-  }
-
-  .hero-notes {
-    position: relative;
-    z-index: 2;
-    margin-top: 18px;
-
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 12px;
-  }
-
-  .note {
-    padding: 14px 14px;
-    border-radius: 18px;
-    border: 1px solid oklch(100% 0 0 / 0.12);
-    background: oklch(0% 0 0 / 0.18);
-    box-shadow: var(--shadow-stack-sm);
-  }
-
-  .note-top {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 10px;
-    margin-bottom: 8px;
-  }
-
-  .n-dot {
-    width: 8px;
-    height: 8px;
-    border-radius: 50%;
-    background: var(--gold-main);
-    box-shadow: 0 0 14px var(--gold-glow);
-  }
-
-  .note.hot .n-dot {
-    background: var(--blood-vivid);
-    box-shadow: 0 0 14px var(--blood-glow);
-  }
-
-  .note.ok .n-dot {
-    background: var(--jade-main);
-    box-shadow: 0 0 14px var(--jade-glow);
-  }
-
-  .note-text {
-    color: oklch(95% 0.02 85 / 0.7);
-    line-height: 1.6;
-  }
-
-  .grid {
-    max-width: 1100px;
-    margin: 18px auto;
-
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 12px;
-  }
-
-  .spec {
-    position: relative;
-    overflow: hidden;
-
-    padding: 16px 16px;
-    border-radius: 20px;
-
-    border: 1px solid oklch(100% 0 0 / 0.12);
-    background: oklch(0% 0 0 / 0.18);
-    box-shadow: var(--shadow-stack-md);
-
-    transition:
-      transform var(--t-med) var(--ease-elastic),
-      box-shadow var(--t-med) var(--ease-smooth),
-      border-color var(--t-med) var(--ease-smooth),
-      filter var(--t-med) var(--ease-smooth);
-  }
-
-  .spec:hover {
-    transform: translateY(-6px);
-    border-color: var(--gold-main);
-    box-shadow: var(--shadow-stack-lg), var(--glow-soft);
-    filter: brightness(1.03) saturate(1.05);
-  }
-
-  .spec-ico {
-    font-size: 2.2rem;
-    color: var(--gold-main);
-    filter: drop-shadow(0 0 16px var(--gold-glow));
-    margin-bottom: 10px;
-  }
-
-  .spec-title {
     font-family: var(--font-h);
-    font-weight: var(--fw-black);
+    font-size: clamp(1.9rem, 5.6vw, 4.2rem);
+    line-height: 1.04;
+    letter-spacing: 0.01em;
+    text-wrap: balance;
+  }
+
+  h1 span {
+    display: block;
+    color: var(--about-accent);
+    text-shadow: 0 0 26px rgba(96, 176, 255, 0.28);
+  }
+
+  .lede {
+    margin: 0;
+    color: var(--about-dim);
+    max-width: 74ch;
+    font-size: clamp(1rem, 2.3vw, 1.16rem);
+    line-height: 1.72;
+  }
+
+  .hero-metrics {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0.8rem;
+  }
+
+  .metric {
+    border: 1px solid var(--about-line-soft);
+    border-radius: 16px;
+    background: rgba(9, 22, 43, 0.4);
+    padding: 0.72rem 0.82rem;
+    display: grid;
+    gap: 0.28rem;
+  }
+
+  .metric .k {
+    color: var(--about-accent);
+    font-family: var(--font-mono);
+    font-size: 0.74rem;
     letter-spacing: 0.12em;
     text-transform: uppercase;
-    color: oklch(100% 0 0);
-    margin-bottom: 8px;
   }
 
-  .spec-text {
-    color: var(--txt-dim);
-    line-height: 1.65;
+  .metric .v {
+    color: var(--about-text);
+    font-size: 0.95rem;
+    line-height: 1.4;
   }
 
-  .spec-fx {
-    position: absolute;
-    inset: 0;
-    pointer-events: none;
-    opacity: 0;
-    background: radial-gradient(
-      circle at 25% 20%,
-      var(--gold-glow),
-      transparent 60%
-    );
-    transition: opacity var(--t-med) var(--ease-smooth);
-  }
-
-  .spec:hover .spec-fx {
-    opacity: 0.65;
-  }
-
-  .credits {
-    max-width: 1100px;
-    margin: 18px auto;
-    padding: 22px 20px;
-
-    border-radius: 34px;
-    border: 1px solid oklch(100% 0 0 / 0.12);
-
-    background: linear-gradient(
-      160deg,
-      oklch(12% 0.03 260 / 0.92),
-      oklch(6% 0.02 20 / 0.95)
-    );
-    box-shadow: var(--shadow-stack-lg);
-    text-align: center;
-    position: relative;
-    overflow: hidden;
-  }
-
-  .credits-top {
-    margin-bottom: 10px;
-  }
-
-  .signature {
-    font-family: var(--font-mono);
-    font-weight: var(--fw-black);
-    letter-spacing: 0.18em;
-    text-transform: uppercase;
-
-    font-size: clamp(2rem, 4vw, 4rem);
-
-    color: transparent;
-    background: linear-gradient(
-      to bottom,
-      oklch(100% 0 0) 0%,
-      var(--gold-main) 45%,
-      var(--flame-main) 120%
-    );
-    -webkit-background-clip: text;
-    background-clip: text;
-    -webkit-text-fill-color: transparent;
-
-    filter: drop-shadow(0 0 25px var(--gold-glow));
-  }
-
-  .flavor {
-    margin: 12px 0 0;
-    font-family: var(--font-mono);
-    letter-spacing: 0.12em;
-    text-transform: uppercase;
-    color: var(--blood-vivid);
-    text-shadow: 0 0 18px var(--blood-glow);
-  }
-
-  .credits-actions {
-    margin-top: 14px;
+  .hero-actions {
     display: flex;
-    justify-content: center;
+    flex-wrap: wrap;
+    gap: 0.62rem;
   }
 
   .btn {
     display: inline-flex;
     align-items: center;
-    gap: 10px;
-
-    padding: 0.9rem 1rem;
-    border-radius: 16px;
-
-    border: 1px solid oklch(100% 0 0 / 0.12);
-    background: oklch(0% 0 0 / 0.22);
-
-    color: var(--gold-main);
-    box-shadow: var(--shadow-stack-sm);
-
-    font-family: var(--font-h);
-    font-weight: var(--fw-black);
-    letter-spacing: 0.12em;
+    gap: 0.42rem;
+    border-radius: 999px;
+    border: 1px solid var(--about-line);
+    color: var(--about-text);
+    background: rgba(9, 22, 43, 0.42);
+    text-decoration: none;
+    padding: 0.58rem 0.92rem;
+    font-family: var(--font-mono);
+    font-size: 0.8rem;
+    letter-spacing: 0.06em;
     text-transform: uppercase;
-    font-size: 0.85rem;
-
+    cursor: pointer;
     transition:
-      transform var(--t-med) var(--ease-elastic),
-      box-shadow var(--t-med) var(--ease-smooth),
-      border-color var(--t-med) var(--ease-smooth),
-      filter var(--t-med) var(--ease-smooth);
+      transform 180ms ease,
+      border-color 180ms ease,
+      background-color 180ms ease;
   }
 
   .btn:hover {
-    transform: translateY(-4px);
-    border-color: var(--gold-main);
-    box-shadow: var(--shadow-stack-md), var(--glow-soft);
-    filter: brightness(1.03) saturate(1.05);
+    transform: translateY(-1px);
+    border-color: var(--about-accent);
   }
 
-  .btn:active {
-    transform: translateY(1px) scale(0.98);
+  .btn.primary {
+    background: linear-gradient(120deg, rgba(65, 146, 255, 0.42), rgba(67, 196, 255, 0.28));
   }
 
-  .b-ico {
+  .btn.ghost {
+    background: rgba(8, 20, 40, 0.32);
+  }
+
+  .panel {
+    padding: clamp(1rem, 2.3vw, 1.5rem);
+  }
+
+  .panel-head {
+    display: grid;
+    gap: 0.35rem;
+    margin-bottom: 0.84rem;
+  }
+
+  .panel-head h2 {
+    margin: 0;
+    font-family: var(--font-h);
+    font-size: clamp(1.25rem, 3.4vw, 2.1rem);
+    color: var(--about-text);
+    letter-spacing: 0.01em;
+    line-height: 1.15;
+  }
+
+  .panel-head p {
+    margin: 0;
+    color: var(--about-dim);
+  }
+
+  .pillars-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0.8rem;
+  }
+
+  .pillar-card {
+    border: 1px solid var(--about-line-soft);
+    border-radius: 16px;
+    background: rgba(7, 19, 39, 0.4);
+    padding: 0.95rem;
+    display: grid;
+    gap: 0.48rem;
+    min-height: 182px;
+  }
+
+  .icon-wrap {
+    width: 42px;
+    height: 42px;
+    border-radius: 12px;
+    display: grid;
+    place-items: center;
+    color: var(--about-accent);
+    border: 1px solid var(--about-line);
+    background: rgba(7, 17, 35, 0.68);
     font-size: 1.25rem;
   }
 
+  .pillar-card h3 {
+    margin: 0;
+    font-family: var(--font-mono);
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    font-size: 0.86rem;
+    color: var(--about-text);
+  }
+
+  .pillar-card p {
+    margin: 0;
+    color: var(--about-dim);
+    line-height: 1.56;
+    font-size: 0.95rem;
+  }
+
+  .manifesto ul {
+    margin: 0;
+    padding-left: 1.2rem;
+    display: grid;
+    gap: 0.66rem;
+    color: var(--about-dim);
+    line-height: 1.65;
+  }
+
+  .manifesto strong {
+    color: var(--about-text);
+  }
+
+  .timeline {
+    display: grid;
+    gap: 0.68rem;
+  }
+
+  .step {
+    border: 1px solid var(--about-line-soft);
+    border-radius: 14px;
+    background: rgba(7, 19, 39, 0.36);
+    padding: 0.82rem;
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: 0.7rem;
+    align-items: start;
+  }
+
+  .dot {
+    display: inline-grid;
+    place-items: center;
+    width: 30px;
+    height: 30px;
+    border-radius: 999px;
+    border: 1px solid var(--about-line);
+    color: var(--about-accent);
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    margin-top: 0.06rem;
+    background: rgba(10, 24, 47, 0.76);
+  }
+
+  .step h3 {
+    margin: 0 0 0.26rem;
+    font-size: 1rem;
+    color: var(--about-text);
+    font-family: var(--font-h);
+    line-height: 1.2;
+  }
+
+  .step p {
+    margin: 0;
+    color: var(--about-dim);
+    line-height: 1.58;
+  }
+
+  @supports (text-wrap: balance) {
+    h1,
+    .panel-head h2 {
+      text-wrap: balance;
+    }
+  }
+
+  @supports (background: color-mix(in oklab, white 60%, black)) {
+    .btn:hover {
+      background: color-mix(in oklab, var(--about-card) 62%, var(--about-accent) 16%);
+    }
+
+    .metric,
+    .pillar-card,
+    .step {
+      border-color: color-mix(in oklab, var(--about-accent) 32%, transparent);
+    }
+  }
+
+  @supports not (background: color-mix(in oklab, white 60%, black)) {
+    .btn:hover {
+      background: rgba(61, 158, 255, 0.22);
+    }
+  }
+
   @media (max-width: 980px) {
-    .hero-notes {
+    .hero-metrics,
+    .pillars-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+
+  @media (max-width: 720px) {
+    .about-wrap {
+      padding: 0.9rem;
+      gap: 0.9rem;
+    }
+
+    .hero-metrics,
+    .pillars-grid {
       grid-template-columns: 1fr;
     }
 
-    .grid {
-      grid-template-columns: 1fr;
+    .btn {
+      width: 100%;
+      justify-content: center;
     }
   }
 
   @media (prefers-reduced-motion: reduce) {
-    *,
-    *::before,
-    *::after {
-      animation-duration: 1ms !important;
-      animation-iteration-count: 1 !important;
-      transition-duration: 1ms !important;
-    }
-
-    .fx-bloom {
+    .about-shell,
+    .fx-glow,
+    .btn {
       animation: none !important;
+      transition-duration: 0ms !important;
+    }
+  }
+
+  @keyframes glowShift {
+    0% {
+      transform: translate3d(0, 0, 0) scale(1);
+      opacity: 0.86;
+    }
+    100% {
+      transform: translate3d(-1.3%, 1%, 0) scale(1.02);
+      opacity: 1;
     }
   }
 </style>
