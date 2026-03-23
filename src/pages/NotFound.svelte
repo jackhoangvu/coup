@@ -10,14 +10,13 @@
     if (history.length > 1) history.back();
     else goHome();
   }
+
+  function handleKey(e) {
+    if (e.key === "Escape") goHome();
+  }
 </script>
 
-<svelte:window
-  on:keydown={(e) => {
-    if (e.key === "Escape") goHome();
-    if (e.key === "Enter") goBack();
-  }}
-/>
+<svelte:window on:keydown={handleKey} />
 
 <main class="nf-wrap" aria-label="404 Not Found">
   <div class="nf-card" role="region" aria-label="Navigation failure terminal">
@@ -43,7 +42,7 @@
     </div>
 
     <div class="nf-hint">
-      <span class="nf-kbd">ESC</span> Home • <span class="nf-kbd">ENTER</span> Back
+      <span class="nf-kbd">ESC</span> Home
     </div>
   </div>
 </main>

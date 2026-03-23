@@ -3,4 +3,4 @@
   import routes from "./router/routes.js";
 </script>
 
-<Router {routes} useHash={false} />
+<Router {routes} />

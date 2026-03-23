@@ -32,12 +32,12 @@
     </button>
   </header>
 
-  {#each entries as entry}
+  {#each entries as entry (`${entry.date}-${entry.title}`)}
     <article class="entry">
       <p class="date">{entry.date}</p>
       <h2>{entry.title}</h2>
       <ul>
-        {#each entry.items as item}
+        {#each entry.items as item (item)}
           <li>{item}</li>
         {/each}
       </ul>

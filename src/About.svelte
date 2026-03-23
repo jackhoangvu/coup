@@ -122,7 +122,7 @@
       </div>
 
       <div class="pillars-grid">
-        {#each pillars as pillar}
+        {#each pillars as pillar (pillar.title)}
           <article class="pillar-card">
             <div class="icon-wrap" aria-hidden="true">
               <Icon icon={pillar.icon} />
@@ -167,7 +167,7 @@
       </div>
 
       <div class="timeline">
-        {#each milestones as item, i}
+        {#each milestones as item, i (item.stage)}
           <article class="step">
             <span class="dot" aria-hidden="true">{i + 1}</span>
             <div>

@@ -177,7 +177,7 @@
       </p>
 
       <nav class="toc" aria-label="Rule sections">
-        {#each sections as section}
+        {#each sections as section (section.id)}
           <button
             type="button"
             class="toc-btn"
@@ -239,38 +239,38 @@
 
     <article class="panel" id="actions">
       <h2>Action Matrix</h2>
-      <div class="action-grid" role="table" aria-label="Coup action matrix">
-        {#each actions as action}
-          <section class="action-card" role="row">
-            <h3>{action.name}</h3>
-            <p>{action.effect}</p>
-            <dl>
-              <div>
-                <dt>Cost</dt>
-                <dd>{action.cost}</dd>
-              </div>
-              <div>
-                <dt>Claim</dt>
-                <dd>{action.claim}</dd>
-              </div>
-              <div>
-                <dt>Block</dt>
-                <dd>{action.block}</dd>
-              </div>
-              <div>
-                <dt>Challenge</dt>
-                <dd>{action.challenge}</dd>
-              </div>
-            </dl>
-          </section>
-        {/each}
+      <div class="action-table-wrap">
+        <table class="action-table">
+          <thead>
+            <tr>
+              <th scope="col">Action</th>
+              <th scope="col">Effect</th>
+              <th scope="col">Cost</th>
+              <th scope="col">Claim</th>
+              <th scope="col">Block</th>
+              <th scope="col">Challenge</th>
+            </tr>
+          </thead>
+          <tbody>
+            {#each actions as action (action.name)}
+              <tr>
+                <th scope="row">{action.name}</th>
+                <td>{action.effect}</td>
+                <td>{action.cost}</td>
+                <td>{action.claim}</td>
+                <td>{action.block}</td>
+                <td>{action.challenge}</td>
+              </tr>
+            {/each}
+          </tbody>
+        </table>
       </div>
     </article>
 
     <article class="panel" id="counter">
       <h2>Counterplay Patterns</h2>
       <div class="counter-grid">
-        {#each counterPatterns as item}
+        {#each counterPatterns as item (item.title)}
           <section class="counter-card">
             <h3>{item.title}</h3>
             <p>{item.text}</p>
@@ -282,7 +282,7 @@
     <article class="panel" id="challenge">
       <h2>Challenge Resolution</h2>
       <ol class="flow">
-        {#each challengeFlow as step}
+        {#each challengeFlow as step, i (`${i}-${step}`)}
           <li>{step}</li>
         {/each}
       </ol>
@@ -600,49 +600,51 @@
     padding: 0.9rem 0.9rem 0.9rem 1.5rem;
   }
 
-  .action-grid {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 0.76rem;
-  }
-
-  .action-card {
+  .action-table-wrap {
+    overflow-x: auto;
     border: 1px solid var(--rules-line-soft);
-    border-radius: 14px;
+    border-radius: 16px;
     background: rgba(8, 20, 41, 0.42);
-    padding: 0.9rem;
-    display: grid;
-    gap: 0.58rem;
   }
 
-  .action-card dl {
-    margin: 0;
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 0.45rem;
+  .action-table {
+    width: 100%;
+    min-width: 720px;
+    border-collapse: collapse;
+    color: var(--rules-text);
   }
 
-  .action-card dl div {
-    border: 1px solid var(--rules-line-soft);
-    border-radius: 10px;
-    padding: 0.45rem 0.52rem;
-    background: rgba(5, 15, 30, 0.42);
+  .action-table th,
+  .action-table td {
+    padding: 0.9rem 0.85rem;
+    border-bottom: 1px solid var(--rules-line-soft);
+    vertical-align: top;
+    text-align: left;
   }
 
-  .action-card dt {
+  .action-table thead th {
     color: var(--rules-accent);
     font-size: 0.7rem;
     letter-spacing: 0.08em;
     text-transform: uppercase;
     font-family: var(--font-mono);
-    margin-bottom: 0.2rem;
+    background: rgba(5, 15, 30, 0.6);
   }
 
-  .action-card dd {
-    margin: 0;
-    color: var(--rules-text);
+  .action-table tbody th[scope="row"] {
+    color: var(--rules-heading);
+    font-family: var(--font-h);
+    letter-spacing: 0.04em;
+  }
+
+  .action-table tbody td {
     line-height: 1.45;
     font-size: 0.9rem;
+  }
+
+  .action-table tbody tr:last-child th,
+  .action-table tbody tr:last-child td {
+    border-bottom: 0;
   }
 
   .counter-grid {
@@ -706,7 +708,7 @@
 
     .split > div,
     .flow,
-    .action-card,
+    .action-table-wrap,
     .counter-card,
     .callout {
       border-color: color-mix(in oklab, var(--rules-accent) 32%, transparent);
@@ -722,7 +724,6 @@
 
   @media (max-width: 980px) {
     .split,
-    .action-grid,
     .counter-grid {
       grid-template-columns: 1fr;
     }

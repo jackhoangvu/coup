@@ -38,7 +38,6 @@ export default defineConfig(({ mode }) => {
       sourcemap: false,
       reportCompressedSize: true,
       assetsInlineLimit: 1024,
-      minify: "esbuild",
       chunkSizeWarningLimit: 350,
       rollupOptions: {
         output: {

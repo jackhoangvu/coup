@@ -1,5 +1,5 @@
 const NAME_MIN = 2;
-const NAME_MAX = 24;
+const NAME_MAX = 12;
 const CHAT_MAX = 280;
 const ROOM_CODE_RE = /^[A-Z0-9]{6}$/;
 

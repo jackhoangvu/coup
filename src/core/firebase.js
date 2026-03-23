@@ -1,6 +1,7 @@
 import { getApp, getApps, initializeApp } from "firebase/app";
 import { getAuth } from "firebase/auth";
 import { getDatabase } from "firebase/database";
+import { getFunctions } from "firebase/functions";
 import { initializeAppCheck, ReCaptchaV3Provider } from "firebase/app-check";
 
 const firebaseConfig = {
@@ -25,7 +26,7 @@ const requiredEnv = [
 
 const missing = requiredEnv.filter((k) => !import.meta.env[k]);
 if (missing.length > 0) {
-  console.error(`[firebase] Missing required env vars: ${missing.join(", ")}`);
+  console.warn(`[firebase] Missing required env vars: ${missing.join(", ")}`);
 }
 
 const app = getApps().length ? getApp() : initializeApp(firebaseConfig);
@@ -47,3 +48,4 @@ if (typeof window !== "undefined") {
 
 export const auth = getAuth(app);
 export const db = getDatabase(app);
+export const funcs = getFunctions(app);
