@@ -480,7 +480,6 @@ export const inqForceSwap = onCall(async (request) => {
 export const processRoomIntent = onValueCreated(
   {
     ref: "/room_intents/{roomId}/{intentId}",
-    region: "asia-southeast1",
   },
   async (event) => {
     const roomId = event.params.roomId;

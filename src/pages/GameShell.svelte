@@ -1939,17 +1939,33 @@
 
     try {
       startGameLoading = true;
+      const code = sanitizeRoomCode(connectedRoomCode || roomId);
+      if (!code) {
+        leaveRoomLocalState();
+        return showWarning("ROOM SESSION EXPIRED. REJOIN THE ROOM.");
+      }
       if (roomData.playerOrder.length < 2) return showWarning(WARN.NEED_2P);
       if (!allReady) return showWarning("ALL PLAYERS MUST BE READY.");
+
+      const precheck = await get(ref(db, `rooms/${code}`));
+      if (!precheck.exists()) {
+        leaveRoomLocalState();
+        return showWarning("ROOM NOT FOUND. CREATE OR REJOIN THE ROOM.");
+      }
 
       playSound("click");
       await invokeServer(
         startGameFn,
-        { roomCode: roomId },
+        { roomCode: code },
         "Unable to start the game.",
         { quiet: true, rethrow: true },
       );
     } catch (e) {
+      if (normalizeErrorCode(e) === "NOT_FOUND") {
+        leaveRoomLocalState();
+        showToast("Room not found. Create or rejoin the room.", "error");
+        return;
+      }
       showToast(friendlyError(e), "error");
     } finally {
       startGameLoading = false;
